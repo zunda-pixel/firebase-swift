@@ -5,7 +5,9 @@ import Foundation
 /// Arbitrary text (names, reasons, messages, keys) is hex-encoded UTF-8, the same as the
 /// official SDK, so the backend decodes it the same way.
 enum ClsRecord {
-  static func file(_ filename: String, sections: [(String, any Encodable)]) throws -> Report.File {
+  static func file(_ filename: String, sections: [(String, any Encodable)]) throws
+    -> AppleReport.File
+  {
     let encoder = JSONEncoder()
     encoder.outputFormatting = [.sortedKeys, .withoutEscapingSlashes]
     var contents = Data()
@@ -13,7 +15,7 @@ enum ClsRecord {
       contents.append(try encoder.encode(Section(key: key, value: value)))
       contents.append(UInt8(ascii: "\n"))
     }
-    return Report.File(filename: filename, contents: contents)
+    return AppleReport.File(filename: filename, contents: contents)
   }
 
   static func hex(_ string: String) -> String {
