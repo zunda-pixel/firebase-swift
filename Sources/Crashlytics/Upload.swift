@@ -3,23 +3,35 @@ import HTTPTypes
 import ProtobufKit
 
 /// `gdt_cct.ClientInfo`: describes the device that sends the report.
-public enum ClientInfo: Sendable, Hashable {
-  /// iOS, tvOS, watchOS and visionOS.
-  case ios(
+///
+/// macOS reports carry only the OS versions, the build and the bundle ID, like the official SDK.
+public struct ClientInfo: Sendable, Hashable {
+  public var osMajorVersion: String
+  public var osFullVersion: String
+  public var applicationBuild: String
+  public var country: String?
+  /// e.g. `"iPhone17,3"`
+  public var model: String
+  public var languageCode: String
+  public var applicationBundleId: String
+
+  public init(
     osMajorVersion: String,
     osFullVersion: String,
     applicationBuild: String,
-    country: String?,
+    country: String? = nil,
     model: String,
     languageCode: String,
     applicationBundleId: String
-  )
-  case mac(
-    osMajorVersion: String,
-    osFullVersion: String,
-    applicationBuild: String,
-    applicationBundleId: String
-  )
+  ) {
+    self.osMajorVersion = osMajorVersion
+    self.osFullVersion = osFullVersion
+    self.applicationBuild = applicationBuild
+    self.country = country
+    self.model = model
+    self.languageCode = languageCode
+    self.applicationBundleId = applicationBundleId
+  }
 }
 
 /// `gdt_cct.LogResponse`
@@ -79,26 +91,24 @@ extension Client {
         // LogRequest.client_info
         try encoder.messageField(1) { encoder in
           encoder.uintField(1, 15)  // client_type = IOS_FIREBASE
-          switch clientInfo {
-          case .ios(
-            let osMajorVersion, let osFullVersion, let applicationBuild, let country, let model,
-            let languageCode, let applicationBundleId):
-            try encoder.messageField(4) { encoder in
-              try encoder.stringField(3, osMajorVersion)
-              try encoder.stringField(4, osFullVersion)
-              try encoder.stringField(5, applicationBuild)
-              try encoder.stringField(6, country ?? "")
-              try encoder.stringField(7, model)
-              try encoder.stringField(8, languageCode)
-              try encoder.stringField(11, applicationBundleId)
-            }
-          case .mac(
-            let osMajorVersion, let osFullVersion, let applicationBuild, let applicationBundleId):
+          if report.platform == .macOS {
+            // mac_client_info
             try encoder.messageField(13) { encoder in
-              try encoder.stringField(1, osMajorVersion)
-              try encoder.stringField(2, osFullVersion)
-              try encoder.stringField(3, applicationBuild)
-              try encoder.stringField(7, applicationBundleId)
+              try encoder.stringField(1, clientInfo.osMajorVersion)
+              try encoder.stringField(2, clientInfo.osFullVersion)
+              try encoder.stringField(3, clientInfo.applicationBuild)
+              try encoder.stringField(7, clientInfo.applicationBundleId)
+            }
+          } else {
+            // ios_client_info
+            try encoder.messageField(4) { encoder in
+              try encoder.stringField(3, clientInfo.osMajorVersion)
+              try encoder.stringField(4, clientInfo.osFullVersion)
+              try encoder.stringField(5, clientInfo.applicationBuild)
+              try encoder.stringField(6, clientInfo.country ?? "")
+              try encoder.stringField(7, clientInfo.model)
+              try encoder.stringField(8, clientInfo.languageCode)
+              try encoder.stringField(11, clientInfo.applicationBundleId)
             }
           }
         }

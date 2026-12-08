@@ -118,7 +118,7 @@ let client = CrashlyticsClient(
 let report = try client.makeReport(
   ReportContent(
     metadata: Metadata(
-      platform: "ios",
+      platform: .iOS,
       model: "iPhone17,3",
       osBuildVersion: "22D63",
       osDisplayVersion: "18.3",
@@ -154,7 +154,7 @@ let report = try client.makeReport(
 
 try await client.upload(
   report,
-  clientInfo: .ios(
+  clientInfo: ClientInfo(
     osMajorVersion: "18",
     osFullVersion: "18.3",
     applicationBuild: "1",

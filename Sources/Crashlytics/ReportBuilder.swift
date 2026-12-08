@@ -105,17 +105,10 @@ extension Client {
     firebaseInstallationId: String? = nil,
     firebaseAuthenticationToken: String? = nil
   ) throws -> Report {
-    let platform: Report.Platform =
-      switch content.metadata.platform {
-      case "ios": .iOS
-      case "tvos": .tvOS
-      case "mac": .macOS
-      default: .unknown
-      }
     return Report(
       sdkVersion: sdkVersion,
       gmpAppId: googleAppId,
-      platform: platform,
+      platform: content.metadata.platform,
       installationUUID: installationUUID,
       buildVersion: content.metadata.buildVersion,
       displayVersion: content.metadata.displayVersion,

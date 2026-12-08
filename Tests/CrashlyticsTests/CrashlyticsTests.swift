@@ -9,7 +9,7 @@ import Testing
 let metadata = Metadata(
   sessionId: "0123456789abcdef0123456789abcdef",
   startedAt: Date(timeIntervalSince1970: 1_700_000_000),
-  platform: "ios",
+  platform: .iOS,
   model: "iPhone17,3",
   osBuildVersion: "22D63",
   osDisplayVersion: "18.3",
@@ -222,7 +222,7 @@ struct ProtobufTests {
     )
     let data = try CrashlyticsClient<MockHTTPClient>.encodeBatchedLogRequest(
       report: report,
-      clientInfo: .ios(
+      clientInfo: ClientInfo(
         osMajorVersion: "18", osFullVersion: "18.3", applicationBuild: "7", country: "JP",
         model: "iPhone17,3", languageCode: "ja", applicationBundleId: "com.example.App"),
       eventTime: Date(timeIntervalSince1970: 2),
@@ -301,9 +301,9 @@ struct UploadTests {
     )
   }
 
-  let clientInfo = ClientInfo.mac(
-    osMajorVersion: "15.1", osFullVersion: "15.1.0", applicationBuild: "7",
-    applicationBundleId: "com.example.App")
+  let clientInfo = ClientInfo(
+    osMajorVersion: "18", osFullVersion: "18.3", applicationBuild: "7", model: "iPhone17,3",
+    languageCode: "ja", applicationBundleId: "com.example.App")
 
   @Test
   func uploadSendsProtobufWithApiKey() async throws {
@@ -355,4 +355,50 @@ final class MockHTTPClient: HTTPClientProtocol, Hashable, @unchecked Sendable {
 
   static func == (lhs: MockHTTPClient, rhs: MockHTTPClient) -> Bool { lhs === rhs }
   func hash(into hasher: inout Hasher) { hasher.combine(ObjectIdentifier(self)) }
+}
+
+struct PlatformTests {
+  @Test
+  func stringLiteralMapsToProtoValue() {
+    let platform: Platform = "ios"
+    #expect(platform == .iOS)
+    #expect(Platform.iOS.protoValue == 1)
+    #expect(Platform.tvOS.protoValue == 2)
+    #expect(Platform.macOS.protoValue == 5)
+    #expect(Platform(rawValue: "watchos").protoValue == 0)
+  }
+
+  @Test(arguments: [(Platform.iOS, 4), (Platform.macOS, 13)])
+  func clientInfoMessageFollowsReportPlatform(platform: Platform, expectedTag: Int) throws {
+    var macMetadata = metadata
+    macMetadata.platform = platform
+    let report = try CrashlyticsClient(
+      googleAppId: "1:1:ios:1", httpClient: MockHTTPClient(status: .ok, body: Data())
+    )
+    .makeReport(
+      ReportContent(metadata: macMetadata, event: .error(NonFatalError(domain: "D", code: 1))),
+      installationUUID: "UUID"
+    )
+    let data = try CrashlyticsClient<MockHTTPClient>.encodeBatchedLogRequest(
+      report: report,
+      clientInfo: ClientInfo(
+        osMajorVersion: "15", osFullVersion: "15.1", applicationBuild: "7", model: "Mac15,3",
+        languageCode: "ja", applicationBundleId: "com.example.App"),
+      eventTime: .now,
+      requestTime: .now,
+      timeZoneOffsetSeconds: 0
+    )
+    var batch = ProtobufDecoder(data)
+    let logRequestField = try #require(try batch.nextField())
+    var logRequest = ProtobufDecoder(try batch.dataField(logRequestField))
+    let clientInfoField = try #require(try logRequest.nextField())
+    #expect(clientInfoField.tag == 1)
+    var clientInfo = ProtobufDecoder(try logRequest.dataField(clientInfoField))
+    var tags: [Int] = []
+    while let field = try clientInfo.nextField() {
+      tags.append(Int(field.tag))
+      try clientInfo.skipField(field)
+    }
+    #expect(tags == [1, expectedTag])
+  }
 }

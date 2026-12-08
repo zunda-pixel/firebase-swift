@@ -3,13 +3,6 @@ import ProtobufKit
 
 /// `google_crashlytics.Report`
 public struct Report: Sendable, Hashable {
-  public enum Platform: UInt, Sendable, Hashable {
-    case unknown = 0
-    case iOS = 1
-    case tvOS = 2
-    case macOS = 5
-  }
-
   /// A file packed into the report, for example `metadata.clsrecord`.
   public struct File: Sendable, Hashable {
     public var filename: String
@@ -62,7 +55,7 @@ extension Report: ProtobufEncodableMessage {
   public func encode(to encoder: inout ProtobufEncoder) throws {
     try encoder.stringField(1, sdkVersion)
     try encoder.stringField(3, gmpAppId)
-    encoder.uintField(4, platform.rawValue)
+    encoder.uintField(4, platform.protoValue)
     try encoder.stringField(5, installationUUID)
     try encoder.stringField(6, buildVersion)
     try encoder.stringField(7, displayVersion)

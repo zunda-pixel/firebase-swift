@@ -6,8 +6,7 @@ public struct Metadata: Sendable, Hashable {
   public var sessionId: String
   public var startedAt: Date
   public var appQualitySessionId: String?
-  /// Host platform string the backend expects: `"ios"`, `"mac"` or `"tvos"`.
-  public var platform: String
+  public var platform: Platform
   public var model: String
   public var machine: String?
   public var osBuildVersion: String
@@ -23,7 +22,7 @@ public struct Metadata: Sendable, Hashable {
     sessionId: String = UUID().uuidString.replacing("-", with: "").lowercased(),
     startedAt: Date = .now,
     appQualitySessionId: String? = nil,
-    platform: String,
+    platform: Platform,
     model: String,
     machine: String? = nil,
     osBuildVersion: String,
@@ -50,14 +49,8 @@ public struct Metadata: Sendable, Hashable {
   }
 
   func file(sdkVersion: String, installId: String) throws -> Report.File {
-    let sdkName =
-      switch platform {
-      case "mac": "Crashlytics Mac SDK"
-      case "tvos": "Crashlytics tvOS SDK"
-      default: "Crashlytics iOS SDK"
-      }
     var identity: [String: Any] = [
-      "generator": "\(sdkName)/\(sdkVersion)",
+      "generator": "\(platform.sdkName)/\(sdkVersion)",
       "display_version": sdkVersion,
       "build_version": sdkVersion,
       "started_at": ClsRecord.seconds(startedAt),
@@ -83,8 +76,8 @@ public struct Metadata: Sendable, Hashable {
           "machine": machine ?? model,
           "os_build_version": osBuildVersion,
           "os_display_version": osDisplayVersion,
-          "platform": platform,
-          "firebase_platform": platform,
+          "platform": platform.rawValue,
+          "firebase_platform": platform.rawValue,
           "locale": locale,
         ]
       ),
