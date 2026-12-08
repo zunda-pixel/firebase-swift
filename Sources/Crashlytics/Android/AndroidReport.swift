@@ -337,7 +337,7 @@ extension AndroidReport.Event {
 
   /// `CrashlyticsReport.Session.Event.Log`
   public struct Log: Encodable, Sendable, Hashable {
-    /// Log lines, each `"<milliseconds since 1970> <message>\n"` in the official SDK.
+    /// Log lines, each `"<milliseconds since the SDK started> <message>\n"` in the official SDK.
     public var content: String
 
     public init(content: String) {
@@ -345,9 +345,18 @@ extension AndroidReport.Event {
     }
 
     /// Formats messages the way the official SDK's log file does.
-    public init(_ messages: [(time: Date, message: String)]) {
+    ///
+    /// - Parameters:
+    ///   - messages: Each message and when it was logged.
+    ///   - start: When the app (the SDK) started. Each line's time is the milliseconds since then,
+    ///     like `CrashlyticsCore.log`.
+    public init(_ messages: [(time: Date, message: String)], since start: Date) {
       self.content = messages.map {
-        "\(Int64($0.time.timeIntervalSince1970 * 1000)) \($0.message)\n"
+        let elapsed = Int64(($0.time.timeIntervalSince(start) * 1000).rounded(.down))
+        let message = $0.message
+          .replacingOccurrences(of: "\r", with: " ")
+          .replacingOccurrences(of: "\n", with: " ")
+        return "\(elapsed) \(message)\n"
       }.joined()
     }
   }

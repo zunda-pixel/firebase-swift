@@ -222,7 +222,7 @@ let report = client.makeReport(
           customAttributes: [AndroidReport.CustomAttribute(key: "screen", value: "home")]
         ),
         device: AndroidReport.Event.Device(),
-        log: AndroidReport.Event.Log([(Date(), "Started work")])
+        log: AndroidReport.Event.Log([(Date(), "Started work")], since: appStartedAt)
       )
     ]
   ),

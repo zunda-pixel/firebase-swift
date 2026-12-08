@@ -59,7 +59,10 @@ let androidSession = AndroidReport.Session(
         customAttributes: [AndroidReport.CustomAttribute(key: "screen", value: "home")]
       ),
       device: AndroidReport.Event.Device(batteryLevel: 0.5, ramUsed: 100),
-      log: AndroidReport.Event.Log([(Date(timeIntervalSince1970: 1), "hello")])
+      log: AndroidReport.Event.Log(
+        [(Date(timeIntervalSince1970: 1_700_000_001.5), "hello\nworld")],
+        since: Date(timeIntervalSince1970: 1_700_000_000)
+      )
     )
   ]
 )
@@ -124,16 +127,17 @@ struct AndroidReportTests {
     #expect(event["type"] as? String == "crash")
     #expect(event["timestamp"] as? Int == 1_700_000_009)
     let log = try #require(event["log"] as? [String: String])
-    #expect(log["content"] == "1000 hello\n")
+    #expect(log["content"] == "1500 hello world\n")
     let app = try #require(event["app"] as? [String: Any])
     #expect(app["uiOrientation"] as? Int == 1)
     #expect(app["background"] == nil)
     #expect(
       (app["customAttributes"] as? [[String: String]]) == [["key": "screen", "value": "home"]])
     let execution = try #require(app["execution"] as? [String: Any])
-    #expect(
-      (execution["signal"] as? [String: AnyHashable])
-        == ["name": "0", "code": "0", "address": 0])
+    let signal = try #require(execution["signal"] as? [String: Any])
+    #expect(signal["name"] as? String == "0")
+    #expect(signal["code"] as? String == "0")
+    #expect(signal["address"] as? Int == 0)
     let exception = try #require(execution["exception"] as? [String: Any])
     #expect(exception["type"] as? String == "java.lang.IllegalStateException")
     #expect(exception["overflowCount"] as? Int == 0)
