@@ -18,6 +18,10 @@ let package = Package(
       targets: ["Auth"]
     ),
     .library(
+      name: "Installations",
+      targets: ["Installations"]
+    ),
+    .library(
       name: "RemoteConfig",
       targets: ["RemoteConfig"]
     ),
@@ -63,6 +67,19 @@ let package = Package(
       name: "AuthTests",
       dependencies: [
         .target(name: "Auth")
+      ]
+    ),
+    .target(
+      name: "Installations",
+      dependencies: [
+        .product(name: "HTTPClient", package: "http-client"),
+        .product(name: "HTTPTypes", package: "swift-http-types"),
+      ]
+    ),
+    .testTarget(
+      name: "InstallationsTests",
+      dependencies: [
+        .target(name: "Installations")
       ]
     ),
     .target(
