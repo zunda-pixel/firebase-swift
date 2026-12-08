@@ -22,6 +22,10 @@ let package = Package(
       targets: ["Crashlytics"]
     ),
     .library(
+      name: "CrashlyticsWeb",
+      targets: ["CrashlyticsWeb"]
+    ),
+    .library(
       name: "Installations",
       targets: ["Installations"]
     ),
@@ -85,6 +89,19 @@ let package = Package(
       name: "CrashlyticsTests",
       dependencies: [
         .target(name: "Crashlytics")
+      ]
+    ),
+    .target(
+      name: "CrashlyticsWeb",
+      dependencies: [
+        .product(name: "HTTPClient", package: "http-client"),
+        .product(name: "HTTPTypes", package: "swift-http-types"),
+      ]
+    ),
+    .testTarget(
+      name: "CrashlyticsWebTests",
+      dependencies: [
+        .target(name: "CrashlyticsWeb")
       ]
     ),
     .target(
