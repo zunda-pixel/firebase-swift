@@ -9,8 +9,8 @@ public enum FID {
     // The last 4 UUID bits are cut off below, so copy them after the `0111` prefix.
     let prefix: UInt8 = 0b0111_0000 | (uuidBytes[uuidBytes.count - 1] & 0b0000_1111)
     let base64 = Data([prefix] + uuidBytes).base64EncodedString()
-      .replacingOccurrences(of: "+", with: "-")
-      .replacingOccurrences(of: "/", with: "_")
+      .replacing("+", with: "-")
+      .replacing("/", with: "_")
     return String(base64.prefix(22))
   }
 }
