@@ -166,6 +166,81 @@ try await client.upload(
 )
 ```
 
+#### Android
+
+Android apps use a different report format. Build an `AndroidReport` and send it with `AndroidClient`.
+
+```swift
+let client = CrashlyticsAndroidClient(
+  // mobilesdk_app_id in google-services.json
+  googleAppId: googleAppId,
+  httpClient: .urlSession(.shared)
+)
+
+typealias Execution = AndroidReport.Event.Application.Execution
+let frames = [
+  Execution.Frame(symbol: "com.example.MainActivity.onCreate", file: "MainActivity.kt", offset: 42)
+]
+
+let report = client.makeReport(
+  session: AndroidReport.Session(
+    identifier: sessionId,
+    startedAt: startedAt,
+    endedAt: endedAt,
+    crashed: true,
+    app: AndroidReport.Application(
+      identifier: packageName,
+      version: "1",
+      displayVersion: "1.0",
+      installationUuid: installationUuid
+    ),
+    os: AndroidReport.OperatingSystem(version: "15", buildVersion: "REL"),
+    device: AndroidReport.Device(
+      arch: AndroidReport.Device.arm64,
+      model: "Pixel 9",
+      cores: 8,
+      ram: ram,
+      diskSpace: diskSpace,
+      manufacturer: "Google",
+      modelClass: "tokay"
+    ),
+    events: [
+      AndroidReport.Event(
+        // Or `.error` for a non-fatal exception.
+        type: AndroidReport.Event.crash,
+        timestamp: crashedAt,
+        app: AndroidReport.Event.Application(
+          execution: Execution(
+            threads: [Execution.Thread(name: "main", importance: 4, frames: frames)],
+            exception: Execution.Exception(
+              type: "java.lang.IllegalStateException",
+              reason: "Something failed",
+              frames: frames
+            ),
+            binaries: [Execution.BinaryImage(name: packageName, uuid: mappingFileId)]
+          ),
+          customAttributes: [AndroidReport.CustomAttribute(key: "screen", value: "home")]
+        ),
+        device: AndroidReport.Event.Device(),
+        log: AndroidReport.Event.Log([(Date(), "Started work")])
+      )
+    ]
+  ),
+  // Generate once per install and store: a UUID, lowercase without dashes.
+  installationUuid: installationUuid,
+  buildVersion: "1",
+  displayVersion: "1.0",
+  // From Installations.
+  firebaseInstallationId: installation.fid,
+  firebaseAuthenticationToken: authToken.token
+)
+
+try await client.upload(
+  report,
+  clientInfo: AndroidClientInfo(sdkVersion: 35, model: "Pixel 9", manufacturer: "Google")
+)
+```
+
 ### [Analytics](https://firebase.google.com/docs/analytics)
 
 > [!IMPORTANT]
