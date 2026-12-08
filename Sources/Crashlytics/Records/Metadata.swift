@@ -49,50 +49,92 @@ public struct Metadata: Sendable, Hashable {
   }
 
   func file(sdkVersion: String, installId: String) throws -> Report.File {
-    var identity: [String: Any] = [
-      "generator": "\(platform.sdkName)/\(sdkVersion)",
-      "display_version": sdkVersion,
-      "build_version": sdkVersion,
-      "started_at": ClsRecord.seconds(startedAt),
-      "session_id": sessionId,
-      "install_id": installId,
-      "beta_token": NSNull(),
-      "absolute_log_timestamps": true,
-    ]
-    if let appQualitySessionId {
-      identity["app_quality_session_id"] = appQualitySessionId
-    }
-    var executableValue = executable.dictionary
-    executableValue.removeValue(forKey: "path")
-    executableValue["encrypted"] = false
-    executableValue["minimum_sdk_version"] = "0.0.0"
-    executableValue["built_sdk_version"] = "0.0.0"
-    let sections: [(String, Any)] = [
+    let identity = Identity(
+      generator: "\(platform.sdkName)/\(sdkVersion)",
+      displayVersion: sdkVersion,
+      buildVersion: sdkVersion,
+      startedAt: ClsRecord.seconds(startedAt),
+      sessionId: sessionId,
+      appQualitySessionId: appQualitySessionId,
+      installId: installId
+    )
+    let host = Host(
+      model: model,
+      machine: machine ?? model,
+      osBuildVersion: osBuildVersion,
+      osDisplayVersion: osDisplayVersion,
+      platform: platform.rawValue,
+      firebasePlatform: platform.rawValue,
+      locale: locale
+    )
+    let application = Application(
+      bundleId: bundleId,
+      buildVersion: buildVersion,
+      displayVersion: displayVersion
+    )
+    let sections: [(String, any Encodable)] = [
       ("identity", identity),
-      (
-        "host",
-        [
-          "model": model,
-          "machine": machine ?? model,
-          "os_build_version": osBuildVersion,
-          "os_display_version": osDisplayVersion,
-          "platform": platform.rawValue,
-          "firebase_platform": platform.rawValue,
-          "locale": locale,
-        ]
-      ),
-      (
-        "application",
-        [
-          "bundle_id": bundleId,
-          "custom_bundle_id": NSNull(),
-          "build_version": buildVersion,
-          "display_version": displayVersion,
-          "extension_id": NSNull(),
-        ] as [String: Any]
-      ),
-      ("executable", executableValue),
+      ("host", host),
+      ("application", application),
+      ("executable", executable.executable),
     ]
     return try ClsRecord.file("metadata.clsrecord", sections: sections)
+  }
+
+  struct Identity: Encodable {
+    var generator: String
+    var displayVersion: String
+    var buildVersion: String
+    var startedAt: UInt64
+    var sessionId: String
+    var appQualitySessionId: String?
+    var installId: String
+    var betaToken = ClsRecord.Null()
+    var absoluteLogTimestamps = true
+
+    enum CodingKeys: String, CodingKey {
+      case generator
+      case displayVersion = "display_version"
+      case buildVersion = "build_version"
+      case startedAt = "started_at"
+      case sessionId = "session_id"
+      case appQualitySessionId = "app_quality_session_id"
+      case installId = "install_id"
+      case betaToken = "beta_token"
+      case absoluteLogTimestamps = "absolute_log_timestamps"
+    }
+  }
+
+  struct Host: Encodable {
+    var model: String
+    var machine: String
+    var osBuildVersion: String
+    var osDisplayVersion: String
+    var platform: String
+    var firebasePlatform: String
+    var locale: String
+
+    enum CodingKeys: String, CodingKey {
+      case model, machine, platform, locale
+      case osBuildVersion = "os_build_version"
+      case osDisplayVersion = "os_display_version"
+      case firebasePlatform = "firebase_platform"
+    }
+  }
+
+  struct Application: Encodable {
+    var bundleId: String
+    var customBundleId = ClsRecord.Null()
+    var buildVersion: String
+    var displayVersion: String
+    var extensionId = ClsRecord.Null()
+
+    enum CodingKeys: String, CodingKey {
+      case bundleId = "bundle_id"
+      case customBundleId = "custom_bundle_id"
+      case buildVersion = "build_version"
+      case displayVersion = "display_version"
+      case extensionId = "extension_id"
+    }
   }
 }

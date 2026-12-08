@@ -18,27 +18,50 @@ public struct BinaryImage: Sendable, Hashable {
     self.architecture = architecture
   }
 
-  var dictionary: [String: Any] {
-    var value: [String: Any] = [
-      "path": path,
-      "uuid": uuid.replacing("-", with: "").lowercased(),
-      "base": base,
-      "size": size,
-    ]
-    if let architecture {
-      value["architecture"] = architecture
+  /// Mach-O UUID as the backend expects it: 32 lowercase hex characters.
+  var normalizedUUID: String {
+    uuid.replacing("-", with: "").lowercased()
+  }
+
+  /// A `load` line in `binary_images.clsrecord`.
+  struct Load: Encodable {
+    var path: String
+    var uuid: String
+    var base: UInt64
+    var size: UInt64
+  }
+
+  /// The `executable` line in `metadata.clsrecord`.
+  struct Executable: Encodable {
+    var architecture: String?
+    var uuid: String
+    var base: UInt64
+    var size: UInt64
+    var encrypted = false
+    var minimumSdkVersion = "0.0.0"
+    var builtSdkVersion = "0.0.0"
+
+    enum CodingKeys: String, CodingKey {
+      case architecture, uuid, base, size, encrypted
+      case minimumSdkVersion = "minimum_sdk_version"
+      case builtSdkVersion = "built_sdk_version"
     }
-    return value
+  }
+
+  var executable: Executable {
+    Executable(architecture: architecture, uuid: normalizedUUID, base: base, size: size)
   }
 
   static func file(_ images: [BinaryImage]) throws -> Report.File {
     try ClsRecord.file(
       "binary_images.clsrecord",
       sections: images.map { image in
-        var value = image.dictionary
-        value.removeValue(forKey: "architecture")
-        return ("load", value)
+        (
+          "load",
+          Load(path: image.path, uuid: image.normalizedUUID, base: image.base, size: image.size)
+        )
       }
     )
   }
+
 }

@@ -45,10 +45,10 @@ public struct ReportContent: Sendable, Hashable {
     case .customException(let exception):
       files.append(
         try ClsRecord.file(
-          "custom_exception_a.clsrecord", sections: [("exception", exception.dictionary)]))
+          "custom_exception_a.clsrecord", sections: [("exception", exception.record)]))
     case .error(let error):
       files.append(
-        try ClsRecord.file("errors_a.clsrecord", sections: [("error", error.dictionary)]))
+        try ClsRecord.file("errors_a.clsrecord", sections: [("error", error.record)]))
     case .signal(let crash):
       files.append(try crash.file())
     }
@@ -56,12 +56,7 @@ public struct ReportContent: Sendable, Hashable {
       files.append(
         try ClsRecord.file(
           "log_a.clsrecord",
-          sections: logs.map {
-            (
-              "log",
-              ["msg": ClsRecord.hex($0.message), "time": ClsRecord.millis($0.time)] as [String: Any]
-            )
-          }
+          sections: logs.map { ("log", $0.record) }
         )
       )
     }

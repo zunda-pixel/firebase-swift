@@ -27,13 +27,26 @@ public struct StackFrame: Sendable, Hashable {
     self.offset = offset
   }
 
-  var dictionary: [String: Any] {
-    var value: [String: Any] = ["pc": address, "offset": offset, "line": line]
-    if let symbol { value["symbol"] = ClsRecord.hex(symbol) }
-    if let library { value["library"] = ClsRecord.hex(library) }
-    if let file { value["file"] = ClsRecord.hex(file) }
-    return value
+  struct Record: Encodable {
+    var pc: UInt64
+    var offset: UInt64
+    var line: UInt64
+    var symbol: String?
+    var library: String?
+    var file: String?
   }
+
+  var record: Record {
+    Record(
+      pc: address,
+      offset: offset,
+      line: line,
+      symbol: symbol.map(ClsRecord.hex),
+      library: library.map(ClsRecord.hex),
+      file: file.map(ClsRecord.hex)
+    )
+  }
+
 }
 
 /// Non-fatal exception, like the SDK's `recordExceptionModel(_:)`.
@@ -50,15 +63,23 @@ public struct CustomException: Sendable, Hashable {
     self.frames = frames
   }
 
-  var dictionary: [String: Any] {
-    [
-      "type": "custom",
-      "name": ClsRecord.hex(name),
-      "reason": ClsRecord.hex(reason),
-      "time": ClsRecord.seconds(time),
-      "frames": frames.map(\.dictionary),
-    ]
+  struct Record: Encodable {
+    var type = "custom"
+    var name: String
+    var reason: String
+    var time: UInt64
+    var frames: [StackFrame.Record]
   }
+
+  var record: Record {
+    Record(
+      name: ClsRecord.hex(name),
+      reason: ClsRecord.hex(reason),
+      time: ClsRecord.seconds(time),
+      frames: frames.map(\.record)
+    )
+  }
+
 }
 
 /// Non-fatal error, like the SDK's `record(error:)`.
@@ -84,20 +105,28 @@ public struct NonFatalError: Sendable, Hashable {
     self.userInfo = userInfo
   }
 
-  var dictionary: [String: Any] {
-    var value: [String: Any] = [
-      "domain": ClsRecord.hex(domain),
-      "code": code,
-      "time": ClsRecord.seconds(time),
-      "stacktrace": stacktrace,
-    ]
-    if !userInfo.isEmpty {
-      value["info"] = userInfo.sorted { $0.key < $1.key }.map {
-        [ClsRecord.hex($0.key), ClsRecord.hex($0.value)]
-      }
-    }
-    return value
+  struct Record: Encodable {
+    var domain: String
+    var code: Int
+    var time: UInt64
+    var stacktrace: [UInt64]
+    var info: [[String]]?
   }
+
+  var record: Record {
+    Record(
+      domain: ClsRecord.hex(domain),
+      code: code,
+      time: ClsRecord.seconds(time),
+      stacktrace: stacktrace,
+      info: userInfo.isEmpty
+        ? nil
+        : userInfo.sorted { $0.key < $1.key }.map {
+          [ClsRecord.hex($0.key), ClsRecord.hex($0.value)]
+        }
+    )
+  }
+
 }
 
 /// A log line attached to the report, like the SDK's `log(_:)`.
@@ -108,6 +137,16 @@ public struct LogMessage: Sendable, Hashable {
   public init(_ message: String, time: Date = .now) {
     self.message = message
     self.time = time
+  }
+
+  struct Record: Encodable {
+    var msg: String
+    /// Milliseconds.
+    var time: UInt64
+  }
+
+  var record: Record {
+    Record(msg: ClsRecord.hex(message), time: ClsRecord.millis(time))
   }
 }
 
@@ -172,34 +211,61 @@ public struct SignalCrash: Sendable, Hashable {
       sections: [
         (
           "signal",
-          [
-            "number": number,
-            "code": code,
-            "address": address,
-            "name": name,
-            "code_name": codeName,
-            "errno": 0,
-            "time": ClsRecord.seconds(time),
-          ] as [String: Any]
+          Signal(
+            number: number,
+            code: code,
+            address: address,
+            name: name,
+            codeName: codeName,
+            time: ClsRecord.seconds(time)
+          )
         ),
         (
           "threads",
-          threads.map { thread in
-            var value: [String: Any] = [
-              "registers": thread.registers,
-              "stacktrace": thread.stacktrace,
-            ]
-            if thread.crashed { value["crashed"] = true }
-            return value
+          threads.map {
+            Thread(
+              registers: $0.registers,
+              stacktrace: $0.stacktrace,
+              crashed: $0.crashed ? true : nil
+            )
           }
         ),
-        (
-          // The backend drops crashes whose objc_selector is null.
-          "runtime", ["objc_selector": "", "crash_info_entries": [String]()] as [String: Any]
-        ),
+        // The backend drops crashes whose objc_selector is null.
+        ("runtime", Runtime()),
         ("dispatch_queue_names", threads.map { $0.dispatchQueueName ?? "" }),
         ("thread_names", threads.map { $0.name ?? "" }),
       ]
     )
+  }
+
+  struct Signal: Encodable {
+    var number: Int
+    var code: Int
+    var address: UInt64
+    var name: String
+    var codeName: String
+    var errno = 0
+    var time: UInt64
+
+    enum CodingKeys: String, CodingKey {
+      case number, code, address, name, errno, time
+      case codeName = "code_name"
+    }
+  }
+
+  struct Thread: Encodable {
+    var registers: [String: UInt64]
+    var stacktrace: [UInt64]
+    var crashed: Bool?
+  }
+
+  struct Runtime: Encodable {
+    var objcSelector = ""
+    var crashInfoEntries: [String] = []
+
+    enum CodingKeys: String, CodingKey {
+      case objcSelector = "objc_selector"
+      case crashInfoEntries = "crash_info_entries"
+    }
   }
 }
