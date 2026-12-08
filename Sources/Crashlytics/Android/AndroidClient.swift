@@ -150,13 +150,9 @@ extension AndroidClient {
   }
 
   static func decodeLogResponse(_ data: Data) throws -> UploadResponse {
-    guard !data.isEmpty,
-      let object = try JSONSerialization.jsonObject(with: data) as? [String: Any]
-    else { return UploadResponse() }
-    // proto3 JSON writes int64 as a string.
-    let wait = object["nextRequestWaitMillis"]
-    let millis = (wait as? String).flatMap { Int64($0) } ?? (wait as? NSNumber)?.int64Value
-    return UploadResponse(nextRequestWaitMillis: millis)
+    guard !data.isEmpty else { return UploadResponse() }
+    let response = try JSONDecoder().decode(LogResponse.self, from: data)
+    return UploadResponse(nextRequestWaitMillis: response.nextRequestWaitMillis)
   }
 
   private static func millis(_ date: Date) -> Int64 {
@@ -244,4 +240,29 @@ struct LogRequest: Encodable {
   var logSourceName: String
   var logEvent: [LogEvent]
   var qosTier: String
+}
+
+/// `LogResponse` as JSON.
+struct LogResponse: Decodable {
+  var nextRequestWaitMillis: Int64?
+
+  private enum CodingKeys: String, CodingKey {
+    case nextRequestWaitMillis
+  }
+
+  init(from decoder: any Decoder) throws {
+    let container = try decoder.container(keyedBy: CodingKeys.self)
+    // proto3 JSON writes int64 as a string, but a number is accepted too.
+    if let string = try? container.decodeIfPresent(String.self, forKey: .nextRequestWaitMillis) {
+      guard let value = Int64(string) else {
+        throw DecodingError.dataCorruptedError(
+          forKey: .nextRequestWaitMillis, in: container,
+          debugDescription: "Not an integer: \(string)")
+      }
+      nextRequestWaitMillis = value
+    } else {
+      nextRequestWaitMillis = try container.decodeIfPresent(
+        Int64.self, forKey: .nextRequestWaitMillis)
+    }
+  }
 }

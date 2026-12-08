@@ -207,6 +207,10 @@ struct AndroidReportTests {
       Data(#"{"nextRequestWaitMillis":"5000"}"#.utf8))
     #expect(response.nextRequestWaitMillis == 5000)
     #expect(
+      try AndroidClient<MockHTTPClient>.decodeLogResponse(
+        Data(#"{"nextRequestWaitMillis":3000}"#.utf8)
+      ).nextRequestWaitMillis == 3000)
+    #expect(
       try AndroidClient<MockHTTPClient>.decodeLogResponse(Data("{}".utf8)).nextRequestWaitMillis
         == nil)
     #expect(
