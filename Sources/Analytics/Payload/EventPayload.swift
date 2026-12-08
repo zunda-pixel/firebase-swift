@@ -168,8 +168,8 @@ struct Array6: ProtobufDecodableMessage, ProtobufEncodableMessage {
       for item in array {
         try encoder.messageField(6, item)
       }
-    default:
-      fatalError()
+    case .string, .uint, .float:
+      throw ParameterError.unsupportedArrayElement(value)
     }
   }
 }
