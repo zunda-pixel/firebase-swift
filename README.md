@@ -100,6 +100,72 @@ let authToken = try await client.generateAuthToken(
 )
 ```
 
+### [Crashlytics](https://firebase.google.com/docs/crashlytics)
+
+> [!IMPORTANT]
+> Crashlytics only builds and uploads reports. Capturing crashes, stack traces and binary images is up to you.
+
+- Non-fatal exceptions and errors
+- Signal crashes
+- Logs, custom keys and user ID
+
+```swift
+let client = CrashlyticsClient(
+  googleAppId: googleAppId,
+  httpClient: .urlSession(.shared)
+)
+
+let report = try client.makeReport(
+  ReportContent(
+    metadata: Metadata(
+      platform: "ios",
+      model: "iPhone17,3",
+      osBuildVersion: "22D63",
+      osDisplayVersion: "18.3",
+      locale: "ja_JP",
+      bundleId: bundleId,
+      buildVersion: "1",
+      displayVersion: "1.0",
+      // Required: the app's main executable.
+      executable: BinaryImage(
+        path: executablePath,
+        uuid: executableUUID,
+        base: executableBase,
+        size: executableSize,
+        architecture: "arm64"
+      )
+    ),
+    event: .customException(
+      CustomException(
+        name: "MyError",
+        reason: "Something failed",
+        frames: [StackFrame(symbol: "doWork()", file: "Work.swift", line: 42)]
+      )
+    ),
+    logs: [LogMessage("Started work")],
+    customKeys: ["screen": "home"]
+  ),
+  // Generate once per install and store.
+  installationUUID: installationUUID,
+  // From Installations.
+  firebaseInstallationId: installation.fid,
+  firebaseAuthenticationToken: authToken.token
+)
+
+try await client.upload(
+  report,
+  clientInfo: .ios(
+    osMajorVersion: "18",
+    osFullVersion: "18.3",
+    applicationBuild: "1",
+    country: "JP",
+    model: "iPhone17,3",
+    languageCode: "ja",
+    applicationBundleId: bundleId
+  )
+)
+```
+
 ### [Analytics](https://firebase.google.com/docs/analytics)
 
 > [!IMPORTANT]

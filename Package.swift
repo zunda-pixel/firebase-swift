@@ -18,6 +18,10 @@ let package = Package(
       targets: ["Auth"]
     ),
     .library(
+      name: "Crashlytics",
+      targets: ["Crashlytics"]
+    ),
+    .library(
       name: "Installations",
       targets: ["Installations"]
     ),
@@ -67,6 +71,20 @@ let package = Package(
       name: "AuthTests",
       dependencies: [
         .target(name: "Auth")
+      ]
+    ),
+    .target(
+      name: "Crashlytics",
+      dependencies: [
+        .product(name: "ProtobufKit", package: "ProtobufKit"),
+        .product(name: "HTTPClient", package: "http-client"),
+        .product(name: "HTTPTypes", package: "swift-http-types"),
+      ]
+    ),
+    .testTarget(
+      name: "CrashlyticsTests",
+      dependencies: [
+        .target(name: "Crashlytics")
       ]
     ),
     .target(
