@@ -75,6 +75,31 @@ let item = try await client.upload(
 print(item)
 ```
 
+### [Installations](https://firebase.google.com/docs/projects/manage-installations)
+
+- Create Installation (FID)
+- Generate Auth Token
+- Delete Installation
+
+```swift
+let client = InstallationsClient(
+  apiKey: apiKey,
+  projectId: projectId,
+  appId: appId,
+  bundleId: bundleId,
+  httpClient: .urlSession(.shared)
+)
+
+// Once per install: store fid and refreshToken.
+let installation = try await client.createInstallation()
+
+// Before the auth token expires (7 days).
+let authToken = try await client.generateAuthToken(
+  fid: installation.fid,
+  refreshToken: installation.refreshToken
+)
+```
+
 ### [Analytics](https://firebase.google.com/docs/analytics)
 
 > [!IMPORTANT]
