@@ -159,6 +159,23 @@ struct ParameterTests {
     var decoder = ProtobufDecoder(data)
     #expect(try EventPayload(from: &decoder) == event)
   }
+
+  @Test(arguments: [
+    Parameter.Value.string("example"),
+    .uint(1),
+    .float(0.5),
+  ])
+  func scalarArrayElementThrows(element: Parameter.Value) throws {
+    let event = EventPayload(
+      eventName: "custom_event",
+      parameters: ["values": .array([element])],
+      previousTimestampMillis: nil,
+      timestampMillis: 1_737_555_666_000
+    )
+    #expect(throws: ParameterError.unsupportedArrayElement(element)) {
+      try ProtobufEncoder.encoding(event)
+    }
+  }
 }
 
 struct ConsentSettingsTests {
