@@ -117,7 +117,7 @@ extension Parameter.Key {
   public static let affiliation: Self = "affiliation"
   /// Campaign custom parameter. Used as a method of capturing custom data in a campaign.
   /// Use varies by network.
-  public static let campaignCutomData: Self = "cp1"
+  public static let campaignCustomData: Self = "cp1"
   /// The individual campaign name, slogan, promo code, etc. Some networks have pre-defined macro to
   /// capture campaign information, otherwise can be populated by developer. Highly Recommended
   public static let campaign: Self = "campaign"

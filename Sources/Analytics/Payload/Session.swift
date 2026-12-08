@@ -34,6 +34,26 @@ public struct Session: Sendable {
   /// The user ID to ascribe to the user of this app on this device, which must be non-empty and no more than 256 characters long.
   var userId: String?  // _id
 
+  public init(
+    firstOpenAfterInstall: Bool,
+    firstOpenTime: TimeInterval,
+    nonPersonalizedAds: Bool,
+    sessionId: UInt,
+    sessionNumber: UInt,
+    lifetimeEngagement: TimeInterval,
+    sessionEngagement: TimeInterval,
+    userId: String? = nil
+  ) {
+    self.firstOpenAfterInstall = firstOpenAfterInstall
+    self.firstOpenTime = firstOpenTime
+    self.nonPersonalizedAds = nonPersonalizedAds
+    self.sessionId = sessionId
+    self.sessionNumber = sessionNumber
+    self.lifetimeEngagement = lifetimeEngagement
+    self.sessionEngagement = sessionEngagement
+    self.userId = userId
+  }
+
   var parameters: [ValueKeyValue] {
     let setTimestampMillis = UInt(Date.now.timeIntervalSince1970 * 1000)
 

@@ -15,7 +15,7 @@ extension Event.Name {
   public static let addPaymentInfo: Self = "add_payment_info"
   public static let addShippingInfo: Self = "add_shipping_info"
   public static let addToCart: Self = "add_to_cart"
-  public static let addToWithlist: Self = "add_to_wishlist"
+  public static let addToWishlist: Self = "add_to_wishlist"
   public static let appOpen: Self = "app_open"
   public static let beginCheckout: Self = "begin_checkout"
   public static let campaignDetails: Self = "campaign_details"

@@ -53,7 +53,10 @@ public struct Analytics<HTTPClient: HTTPClientProtocol> {
     }
   }
 
-  func log(
+  /// Logs an event with its parameters.
+  ///
+  /// Parameters whose value is `nil` are left out.
+  public func log(
     eventName: Event.Name,
     parameters: [Parameter.Key: Parameter.Value?]
   ) async throws {
@@ -65,19 +68,12 @@ public struct Analytics<HTTPClient: HTTPClientProtocol> {
           parameters: parameters.merging([.platform: "app"]) { $1 }.compactMapValues { $0 },
           previousTimestampMillis: nowMillis,
           timestampMillis: nowMillis
-        ),
-        EventPayload(
-          eventName: "_e",
-          parameters: ["_et": .uint(891), .platform: "auto"],
-          previousTimestampMillis: nowMillis,
-          timestampMillis: nowMillis
-        ),
+        )
       ],
       userAttributes: session.parameters,
       uploadTimestampMillis: nowMillis,
       startTimestampMillis: nowMillis,
       endTimestampMillis: nowMillis,
-      previousBundleEndTimestampMillis: nowMillis,
       os: clientInformation.os,
       osVersion: clientInformation.osVersion,
       deviceModel: clientInformation.deviceModel,
@@ -88,20 +84,11 @@ public struct Analytics<HTTPClient: HTTPClientProtocol> {
       appVersion: clientInformation.appVersion,
       gmpVersion: 110700,
       uploadingGmpVersion: 110700,
-      appInstanceId: "BC75E8783E8141ECB7A179248F24080C",  // fix
-      bundleSequentialIndex: 25,  // count up
+      appInstanceId: clientInformation.appInstanceId,
       googleAppId: clientInformation.googleAppId,
-      previousBundleStartTimestampMillis: nowMillis,
-      vendorDeviceId: "C86A6B98-E407-4954-BC16-F693A22F9FA9",  // fix // IDFV
-      firebaseInstanceId: "d4Xw8qsiRUIBoMYlsYHnot",  // fix
-      appVersionMajor: 1,
-      configVersion: 1_727_127_969_769_945,  // fix
-      experimentIds: [42_820_019],  // fix
-      consentSignals: ConsentSettings().consentSignals,
-      redactedFields: ["google_signals"],  // fix
-      consentDiagnostics: "19911",  // fix
-      isDMARegion: false,
-      deliveryIndex: 13  // count up
+      vendorDeviceId: clientInformation.vendorDeviceId,
+      firebaseInstanceId: clientInformation.firebaseInstanceId,
+      consentSignals: ConsentSettings().consentSignals
     )
 
     try await log(payload: payload)

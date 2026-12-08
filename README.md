@@ -80,18 +80,30 @@ print(item)
 > [!IMPORTANT]
 > Analytics is under development.
 
-- Log Events (Firebase Analytics measurement protocol)
-- Predefined events (Application, Shopping, Game, Advertising, Promotion, Virtual Currency, ...)
+- Recommended events (Application, Shopping, Promotion, Lead, Advertising, Game, Virtual Currency)
+- Custom events
 
 ```swift
 let analytics = Analytics(
   httpClient: .urlSession(.shared),
   userAgent: userAgent,
-  clientInformation: clientInformation,
+  clientInformation: ClientInformation(
+    os: "ios",
+    osVersion: "18.3",
+    deviceModel: "iPhone17,3",
+    locale: "ja-jp",
+    timeZoneOffsetMinutes: 540,
+    installMethod: "manual_install",
+    bundleId: bundleId,
+    appVersion: "1.0",
+    googleAppId: googleAppId,
+    appInstanceId: appInstanceId
+  ),
   session: session
 )
 
-try await analytics.log(payload: payload)
+try await analytics.login(method: "Google")
+try await analytics.log(eventName: "custom_event", parameters: ["id": "item-id"])
 ```
 
-See [Sources/Analytics/README.md](Sources/Analytics/README.md) for event and payload details.
+See [Sources/Analytics/README.md](Sources/Analytics/README.md) for every event.
