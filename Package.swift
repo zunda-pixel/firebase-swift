@@ -10,6 +10,10 @@ let package = Package(
   ],
   products: [
     .library(
+      name: "Analytics",
+      targets: ["Analytics"]
+    ),
+    .library(
       name: "Auth",
       targets: ["Auth"]
     ),
@@ -25,8 +29,29 @@ let package = Package(
   dependencies: [
     .package(url: "https://github.com/apple/swift-http-types", from: "1.3.0"),
     .package(url: "https://github.com/zunda-pixel/http-client", from: "0.3.0"),
+    .package(url: "https://github.com/OpenSwiftUIProject/ProtobufKit", from: "0.1.2"),
+    .package(url: "https://github.com/zunda-pixel/swift-currency", from: "0.0.1"),
   ],
   targets: [
+    .target(
+      name: "Analytics",
+      dependencies: [
+        .product(name: "Currency", package: "swift-currency"),
+        .product(name: "ProtobufKit", package: "ProtobufKit"),
+        .product(name: "HTTPClient", package: "http-client"),
+        .product(name: "HTTPTypes", package: "swift-http-types"),
+      ],
+      exclude: [
+        "README.md"
+      ]
+    ),
+    .testTarget(
+      name: "AnalyticsTests",
+      dependencies: [
+        .target(name: "Analytics"),
+        .product(name: "HTTPTypesFoundation", package: "swift-http-types"),
+      ]
+    ),
     .target(
       name: "Auth",
       dependencies: [

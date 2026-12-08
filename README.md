@@ -74,3 +74,24 @@ let item = try await client.upload(
 
 print(item)
 ```
+
+### [Analytics](https://firebase.google.com/docs/analytics)
+
+> [!IMPORTANT]
+> Analytics is under development.
+
+- Log Events (Firebase Analytics measurement protocol)
+- Predefined events (Application, Shopping, Game, Advertising, Promotion, Virtual Currency, ...)
+
+```swift
+let analytics = Analytics(
+  httpClient: .urlSession(.shared),
+  userAgent: userAgent,
+  clientInformation: clientInformation,
+  session: session
+)
+
+try await analytics.log(payload: payload)
+```
+
+See [Sources/Analytics/README.md](Sources/Analytics/README.md) for event and payload details.

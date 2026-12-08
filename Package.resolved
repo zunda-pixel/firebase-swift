@@ -1,5 +1,5 @@
 {
-  "originHash" : "5629d32f60c62857ee477bccede8dd709be1f37d2bbeb6754ce1e7c5992c0dc4",
+  "originHash" : "b3cce5db6f2c034b514f0aa5a12987c642e282a2fa3c504e7deba5a5fe899a95",
   "pins" : [
     {
       "identity" : "http-client",
@@ -8,6 +8,24 @@
       "state" : {
         "revision" : "204056ee303e3479772134d181d8f4e06370d3b5",
         "version" : "0.5.0"
+      }
+    },
+    {
+      "identity" : "protobufkit",
+      "kind" : "remoteSourceControl",
+      "location" : "https://github.com/OpenSwiftUIProject/ProtobufKit",
+      "state" : {
+        "revision" : "937eae5426277bec040c7f99bc8e1498c30ed467",
+        "version" : "0.1.2"
+      }
+    },
+    {
+      "identity" : "swift-currency",
+      "kind" : "remoteSourceControl",
+      "location" : "https://github.com/zunda-pixel/swift-currency",
+      "state" : {
+        "revision" : "476562c17ec5ed2d96794f13a24df86eb7bf96b5",
+        "version" : "0.0.1"
       }
     },
     {
