@@ -28,6 +28,7 @@ public struct Analytics<HTTPClient: HTTPClientProtocol> {
   }
 
   func log(bodyData: Data) async throws {
+    let bodyData = Gzip.encode(bodyData)
     let request = HTTPRequest(
       method: .post,
       url: endpoint,
