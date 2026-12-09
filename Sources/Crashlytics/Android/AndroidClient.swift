@@ -7,8 +7,8 @@ public typealias CrashlyticsAndroidClient = AndroidClient
 /// Uploads Crashlytics reports in the Android format, the same way the official Android SDK does.
 ///
 /// The report is JSON inside a JSON `BatchedLogRequest`, sent to the same endpoint as
-/// ``Client`` but with a different API key and log source. Like ``Client``, this only builds and
-/// sends reports; capturing crashes is left to the caller.
+/// ``AppleClient`` but with a different API key and log source. Like ``AppleClient``, this only
+/// builds and sends reports; capturing crashes is left to the caller.
 public struct AndroidClient<HTTPClient: HTTPClientProtocol>: Sendable, Hashable
 where HTTPClient: Sendable & Hashable {
   /// API key sent as `X-Goog-Api-Key`. Defaults to ``AndroidClient/defaultApiKey``.

@@ -83,7 +83,8 @@ struct AndroidReportTests {
     #expect(AndroidClient<MockHTTPClient>.defaultApiKey.count == 39)
     #expect(AndroidClient<MockHTTPClient>.defaultApiKey.hasPrefix("AIzaSy"))
     #expect(
-      AndroidClient<MockHTTPClient>.defaultApiKey != CrashlyticsClient<MockHTTPClient>.defaultApiKey
+      AndroidClient<MockHTTPClient>.defaultApiKey
+        != CrashlyticsAppleClient<MockHTTPClient>.defaultApiKey
     )
   }
 
