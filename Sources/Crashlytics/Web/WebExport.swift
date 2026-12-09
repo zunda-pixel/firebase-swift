@@ -1,24 +1,26 @@
 import Foundation
 import HTTPTypes
 
+extension Web {
 /// `ExportLogsServiceResponse`
 public struct ExportResponse: Sendable, Hashable {
   /// Records the server accepted the request with but did not keep.
   public var rejectedLogRecords: Int
   public var errorMessage: String?
 }
+}
 
-extension Client {
+extension WebClient {
   /// Exports log records, like the official SDK's OTLP log exporter.
   ///
   /// - Parameters:
   ///   - session: Adds the session ID and other attributes every record needs.
   ///   - appCheckToken: Sent as `X-Firebase-AppCheck`, if App Check is enforced.
   public func export(
-    _ records: [LogRecord],
-    session: Session,
+    _ records: [Web.LogRecord],
+    session: Web.Session,
     appCheckToken: String? = nil
-  ) async throws -> ExportResponse {
+  ) async throws -> Web.ExportResponse {
     let body = try encodeLogsRequest(records, session: session)
     var headerFields: HTTPFields = [
       .contentType: "application/json",
@@ -35,8 +37,8 @@ extension Client {
     return try Self.decodeExportResponse(data)
   }
 
-  func encodeLogsRequest(_ records: [LogRecord], session: Session) throws -> Data {
-    var resourceAttributes: [String: AttributeValue] = [
+  func encodeLogsRequest(_ records: [Web.LogRecord], session: Web.Session) throws -> Data {
+    var resourceAttributes: [String: Web.AttributeValue] = [
       "service.name": "firebase_telemetry_service",
       "gcp.project_id": .string(projectId),
       "gcp.firebase.app_id": .string(appId),
@@ -67,10 +69,10 @@ extension Client {
     return try encoder.encode(request)
   }
 
-  static func decodeExportResponse(_ data: Data) throws -> ExportResponse {
-    guard !data.isEmpty else { return ExportResponse(rejectedLogRecords: 0) }
+  static func decodeExportResponse(_ data: Data) throws -> Web.ExportResponse {
+    guard !data.isEmpty else { return Web.ExportResponse(rejectedLogRecords: 0) }
     let response = try JSONDecoder().decode(RawExportResponse.self, from: data)
-    return ExportResponse(
+    return Web.ExportResponse(
       rejectedLogRecords: response.partialSuccess?.rejectedLogRecords?.value ?? 0,
       errorMessage: response.partialSuccess?.errorMessage.flatMap { $0.isEmpty ? nil : $0 }
     )
@@ -111,7 +113,7 @@ private struct OTLPLogRecord: Encodable {
   var attributes: [KeyValue]
   var droppedAttributesCount = 0
 
-  init(_ record: LogRecord, attributes: [String: AttributeValue]) {
+  init(_ record: Web.LogRecord, attributes: [String: Web.AttributeValue]) {
     // Millisecond precision, like JavaScript's `Date`.
     let nanos = String(Int64((record.time.timeIntervalSince1970 * 1000).rounded()) * 1_000_000)
     self.timeUnixNano = nanos
@@ -126,15 +128,15 @@ private struct KeyValue: Encodable {
   var key: String
   var value: AnyValue
 
-  static func list(_ attributes: [String: AttributeValue]) -> [KeyValue] {
+  static func list(_ attributes: [String: Web.AttributeValue]) -> [KeyValue] {
     attributes.sorted { $0.key < $1.key }.map { KeyValue(key: $0.key, value: AnyValue($0.value)) }
   }
 }
 
 private struct AnyValue: Encodable {
-  var value: AttributeValue
+  var value: Web.AttributeValue
 
-  init(_ value: AttributeValue) {
+  init(_ value: Web.AttributeValue) {
     self.value = value
   }
 

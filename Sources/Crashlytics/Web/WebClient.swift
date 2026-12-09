@@ -2,13 +2,14 @@ import Foundation
 import HTTPClient
 import HTTPTypes
 
-public typealias CrashlyticsWebClient = Client
+public typealias CrashlyticsWebClient = WebClient
 
 /// Sends errors and logs to Crashlytics for web apps (Firebase Web Telemetry), the same way
 /// `@firebase/crashlytics` does: OpenTelemetry log records, exported as OTLP/JSON.
 ///
-/// Use the configuration of a web app registered in the Firebase project.
-public struct Client<HTTPClient: HTTPClientProtocol>: Sendable, Hashable
+/// Use the configuration of a web app registered in the Firebase project. Unlike ``Client`` and
+/// ``AndroidClient``, records go to the Firebase Telemetry API, not the batched log endpoint.
+public struct WebClient<HTTPClient: HTTPClientProtocol>: Sendable, Hashable
 where HTTPClient: Sendable & Hashable {
   /// `apiKey` in the web app's Firebase config. Sent as `X-Goog-Api-Key`.
   public var apiKey: String
@@ -63,12 +64,11 @@ where HTTPClient: Sendable & Hashable {
   }
 }
 
-/// A request failed with a non-success status.
-public struct RequestError: Error, Sendable, Hashable {
-  public var status: HTTPResponse.Status
-  public var body: Data
+/// Namespace for the web format's types.
+public enum Web {}
 
-  /// Whether the official SDK retries this status (429, 502, 503 and 504).
+extension RequestError {
+  /// Whether the official web SDK retries this status (429, 502, 503 and 504).
   public var isRetryable: Bool {
     [429, 502, 503, 504].contains(status.code)
   }
