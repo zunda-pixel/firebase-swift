@@ -2,15 +2,15 @@ import Foundation
 import HTTPClient
 import HTTPTypes
 
-public typealias CrashlyticsClient = Client
+public typealias CrashlyticsAppleClient = AppleClient
 
 /// Uploads Crashlytics reports over HTTP, the same way the official Apple SDK does.
 ///
 /// This covers only the network side: building reports and sending them. Capturing crashes
 /// (signal handlers, stack unwinding) is platform specific and left to the caller.
-public struct Client<HTTPClient: HTTPClientProtocol>: Sendable, Hashable
+public struct AppleClient<HTTPClient: HTTPClientProtocol>: Sendable, Hashable
 where HTTPClient: Sendable & Hashable {
-  /// API key sent as `X-Goog-Api-Key` with uploads. Defaults to ``Client/defaultApiKey``.
+  /// API key sent as `X-Goog-Api-Key` with uploads. Defaults to ``AppleClient/defaultApiKey``.
   public var apiKey: String
   /// `GOOGLE_APP_ID` in GoogleService-Info.plist
   public var googleAppId: String
@@ -34,7 +34,7 @@ where HTTPClient: Sendable & Hashable {
   }
 }
 
-extension Client {
+extension AppleClient {
   /// The API key the official Apple SDK uses for Crashlytics uploads.
   ///
   /// The upload endpoint rejects an app's own API key with 403, so this is the key built into

@@ -52,7 +52,7 @@ public struct BinaryImage: Sendable, Hashable {
     Executable(architecture: architecture, uuid: normalizedUUID, base: base, size: size)
   }
 
-  static func file(_ images: [BinaryImage]) throws -> Report.File {
+  static func file(_ images: [BinaryImage]) throws -> AppleReport.File {
     try ClsRecord.file(
       "binary_images.clsrecord",
       sections: images.map { image in

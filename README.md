@@ -110,7 +110,7 @@ let authToken = try await client.generateAuthToken(
 - Logs, custom keys and user ID
 
 ```swift
-let client = CrashlyticsClient(
+let client = CrashlyticsAppleClient(
   googleAppId: googleAppId,
   httpClient: .urlSession(.shared)
 )
@@ -154,7 +154,7 @@ let report = try client.makeReport(
 
 try await client.upload(
   report,
-  clientInfo: ClientInfo(
+  clientInfo: AppleClientInfo(
     osMajorVersion: "18",
     osFullVersion: "18.3",
     applicationBuild: "1",

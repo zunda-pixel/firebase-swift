@@ -36,7 +36,7 @@ public struct ReportContent: Sendable, Hashable {
   /// The `.clsrecord` files for this report, sorted by name like the official SDK.
   ///
   /// - Parameter installId: Crashlytics install ID, written to `metadata.clsrecord`.
-  public func files(sdkVersion: String, installId: String) throws -> [Report.File] {
+  public func files(sdkVersion: String, installId: String) throws -> [AppleReport.File] {
     var files = [try metadata.file(sdkVersion: sdkVersion, installId: installId)]
     if !binaryImages.isEmpty {
       files.append(try BinaryImage.file(binaryImages))
@@ -75,7 +75,7 @@ public struct ReportContent: Sendable, Hashable {
   }
 
   private static func keyValueFile(_ filename: String, _ values: [String: String]) throws
-    -> Report.File
+    -> AppleReport.File
   {
     try ClsRecord.file(
       filename,
@@ -86,7 +86,7 @@ public struct ReportContent: Sendable, Hashable {
   }
 }
 
-extension Client {
+extension AppleClient {
   /// Builds a report for this app from its content.
   ///
   /// - Parameters:
@@ -99,8 +99,8 @@ extension Client {
     installationUUID: String,
     firebaseInstallationId: String? = nil,
     firebaseAuthenticationToken: String? = nil
-  ) throws -> Report {
-    return Report(
+  ) throws -> AppleReport {
+    return AppleReport(
       sdkVersion: sdkVersion,
       gmpAppId: googleAppId,
       platform: content.metadata.platform,

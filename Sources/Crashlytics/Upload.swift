@@ -5,7 +5,7 @@ import ProtobufKit
 /// `gdt_cct.ClientInfo`: describes the device that sends the report.
 ///
 /// macOS reports carry only the OS versions, the build and the bundle ID, like the official SDK.
-public struct ClientInfo: Sendable, Hashable {
+public struct AppleClientInfo: Sendable, Hashable {
   public var osMajorVersion: String
   public var osFullVersion: String
   public var applicationBuild: String
@@ -40,7 +40,7 @@ public struct UploadResponse: Sendable, Hashable {
   public var nextRequestWaitMillis: Int64?
 }
 
-extension Client {
+extension AppleClient {
   /// Crashlytics' log source in Firebase's batched log protocol.
   static var logSource: UInt { 1206 }
 
@@ -50,8 +50,8 @@ extension Client {
   ///   - eventTime: When the report was created.
   ///   - timeZoneOffsetSeconds: The device time zone's offset from GMT, e.g. `32400` for UTC+9.
   public func upload(
-    _ report: Report,
-    clientInfo: ClientInfo,
+    _ report: AppleReport,
+    clientInfo: AppleClientInfo,
     eventTime: Date = .now,
     timeZoneOffsetSeconds: Int = TimeZone.current.secondsFromGMT()
   ) async throws -> UploadResponse {
@@ -78,8 +78,8 @@ extension Client {
   }
 
   static func encodeBatchedLogRequest(
-    report: Report,
-    clientInfo: ClientInfo,
+    report: AppleReport,
+    clientInfo: AppleClientInfo,
     eventTime: Date,
     requestTime: Date,
     timeZoneOffsetSeconds: Int
