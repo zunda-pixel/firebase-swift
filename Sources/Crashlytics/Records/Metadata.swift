@@ -48,7 +48,7 @@ public struct Metadata: Sendable, Hashable {
     self.executable = executable
   }
 
-  func file(sdkVersion: String, installId: String) throws -> Report.File {
+  func file(sdkVersion: String, installId: String) throws -> AppleReport.File {
     let identity = Identity(
       generator: "\(platform.sdkName)/\(sdkVersion)",
       displayVersion: sdkVersion,

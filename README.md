@@ -110,7 +110,7 @@ let authToken = try await client.generateAuthToken(
 - Logs, custom keys and user ID
 
 ```swift
-let client = CrashlyticsClient(
+let client = CrashlyticsAppleClient(
   googleAppId: googleAppId,
   httpClient: .urlSession(.shared)
 )
@@ -154,7 +154,7 @@ let report = try client.makeReport(
 
 try await client.upload(
   report,
-  clientInfo: ClientInfo(
+  clientInfo: AppleClientInfo(
     osMajorVersion: "18",
     osFullVersion: "18.3",
     applicationBuild: "1",
@@ -166,13 +166,84 @@ try await client.upload(
 )
 ```
 
-### [Crashlytics for web](https://firebase.google.com/docs/crashlytics/web/get-started)
+#### Android
 
-Sends errors and logs the way `@firebase/crashlytics` (Firebase Web Telemetry) does: OpenTelemetry log records, exported as OTLP/JSON. Use the config of a web app in your Firebase project. Crashlytics for web needs the Blaze plan.
+Android apps use a different report format. Build an `AndroidReport` and send it with `AndroidClient`.
 
-- Errors (shown as issues)
-- Logs
-- Session sampling (`clientConfig`)
+```swift
+let client = CrashlyticsAndroidClient(
+  // mobilesdk_app_id in google-services.json
+  googleAppId: googleAppId,
+  httpClient: .urlSession(.shared)
+)
+
+typealias Execution = AndroidReport.Event.Application.Execution
+let frames = [
+  Execution.Frame(symbol: "com.example.MainActivity.onCreate", file: "MainActivity.kt", offset: 42)
+]
+
+let report = client.makeReport(
+  session: AndroidReport.Session(
+    identifier: sessionId,
+    startedAt: startedAt,
+    endedAt: endedAt,
+    crashed: true,
+    app: AndroidReport.Application(
+      identifier: packageName,
+      version: "1",
+      displayVersion: "1.0",
+      installationUuid: installationUuid
+    ),
+    os: AndroidReport.OperatingSystem(version: "15", buildVersion: "REL"),
+    device: AndroidReport.Device(
+      arch: AndroidReport.Device.arm64,
+      model: "Pixel 9",
+      cores: 8,
+      ram: ram,
+      diskSpace: diskSpace,
+      manufacturer: "Google",
+      modelClass: "tokay"
+    ),
+    events: [
+      AndroidReport.Event(
+        // Or `.error` for a non-fatal exception.
+        type: AndroidReport.Event.crash,
+        timestamp: crashedAt,
+        app: AndroidReport.Event.Application(
+          execution: Execution(
+            threads: [Execution.Thread(name: "main", importance: 4, frames: frames)],
+            exception: Execution.Exception(
+              type: "java.lang.IllegalStateException",
+              reason: "Something failed",
+              frames: frames
+            ),
+            binaries: [Execution.BinaryImage(name: packageName, uuid: mappingFileId)]
+          ),
+          customAttributes: [AndroidReport.CustomAttribute(key: "screen", value: "home")]
+        ),
+        device: AndroidReport.Event.Device(),
+        log: AndroidReport.Event.Log([(Date(), "Started work")], since: appStartedAt)
+      )
+    ]
+  ),
+  // Generate once per install and store: a UUID, lowercase without dashes.
+  installationUuid: installationUuid,
+  buildVersion: "1",
+  displayVersion: "1.0",
+  // From Installations.
+  firebaseInstallationId: installation.fid,
+  firebaseAuthenticationToken: authToken.token
+)
+
+try await client.upload(
+  report,
+  clientInfo: AndroidClientInfo(sdkVersion: 35, model: "Pixel 9", manufacturer: "Google")
+)
+```
+
+#### Web
+
+Web apps send errors and logs the way `@firebase/crashlytics` (Firebase Web Telemetry) does: OpenTelemetry log records, exported as OTLP/JSON to the Firebase Telemetry API instead of the report upload endpoint above. Use the config of a web app in your Firebase project. Crashlytics for web needs the Blaze plan.
 
 ```swift
 let client = CrashlyticsWebClient(
@@ -183,7 +254,7 @@ let client = CrashlyticsWebClient(
 )
 
 // Keep one session per app session. The backend drops records without one.
-let session = Session(
+let session = WebSession(
   appVersion: "1.0",
   // From Installations.
   installationId: installation.fid

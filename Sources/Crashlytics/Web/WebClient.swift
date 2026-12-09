@@ -7,7 +7,7 @@ public typealias CrashlyticsWebClient = WebClient
 /// Sends errors and logs to Crashlytics for web apps (Firebase Web Telemetry), the same way
 /// `@firebase/crashlytics` does: OpenTelemetry log records, exported as OTLP/JSON.
 ///
-/// Use the configuration of a web app registered in the Firebase project. Unlike ``Client`` and
+/// Use the configuration of a web app registered in the Firebase project. Unlike ``AppleClient`` and
 /// ``AndroidClient``, records go to the Firebase Telemetry API, not the batched log endpoint.
 public struct WebClient<HTTPClient: HTTPClientProtocol>: Sendable, Hashable
 where HTTPClient: Sendable & Hashable {
@@ -63,9 +63,6 @@ where HTTPClient: Sendable & Hashable {
       : "\(service).\(region).rep.googleapis.com"
   }
 }
-
-/// Namespace for the web format's types.
-public enum Web {}
 
 extension RequestError {
   /// Whether the official web SDK retries this status (429, 502, 503 and 504).

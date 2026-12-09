@@ -2,7 +2,7 @@ import Foundation
 import ProtobufKit
 
 /// `google_crashlytics.Report`
-public struct Report: Sendable, Hashable {
+public struct AppleReport: Sendable, Hashable {
   /// A file packed into the report, for example `metadata.clsrecord`.
   public struct File: Sendable, Hashable {
     public var filename: String
@@ -51,7 +51,7 @@ public struct Report: Sendable, Hashable {
   }
 }
 
-extension Report: ProtobufEncodableMessage {
+extension AppleReport: ProtobufEncodableMessage {
   public func encode(to encoder: inout ProtobufEncoder) throws {
     try encoder.stringField(1, sdkVersion)
     try encoder.stringField(3, gmpAppId)

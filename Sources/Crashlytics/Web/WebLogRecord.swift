@@ -1,50 +1,48 @@
 import Foundation
 
-extension Web {
-  /// An OpenTelemetry attribute value.
-  public enum AttributeValue: Sendable, Hashable {
-    case string(String)
-    case bool(Bool)
-    case int(Int)
-    case double(Double)
-  }
+/// An OpenTelemetry attribute value.
+public enum WebAttributeValue: Sendable, Hashable {
+  case string(String)
+  case bool(Bool)
+  case int(Int)
+  case double(Double)
+}
 
-  /// OpenTelemetry `SeverityNumber`.
-  public enum Severity: Int, Sendable, Hashable {
-    case trace = 1
-    case debug = 5
-    case info = 9
-    case warn = 13
-    case error = 17
-    case fatal = 21
-  }
+/// OpenTelemetry `SeverityNumber`.
+public enum WebSeverity: Int, Sendable, Hashable {
+  case trace = 1
+  case debug = 5
+  case info = 9
+  case warn = 13
+  case error = 17
+  case fatal = 21
+}
 
-  /// An OpenTelemetry log record, as `@firebase/crashlytics` emits it.
-  public struct LogRecord: Sendable, Hashable {
-    /// Name of the logger that emitted the record (the instrumentation scope).
-    public var loggerName: String
-    public var time: Date
-    public var severity: Severity
-    public var body: String
-    public var attributes: [String: AttributeValue]
+/// An OpenTelemetry log record, as `@firebase/crashlytics` emits it.
+public struct WebLogRecord: Sendable, Hashable {
+  /// Name of the logger that emitted the record (the instrumentation scope).
+  public var loggerName: String
+  public var time: Date
+  public var severity: WebSeverity
+  public var body: String
+  public var attributes: [String: WebAttributeValue]
 
-    public init(
-      loggerName: String,
-      time: Date = .now,
-      severity: Severity,
-      body: String,
-      attributes: [String: AttributeValue] = [:]
-    ) {
-      self.loggerName = loggerName
-      self.time = time
-      self.severity = severity
-      self.body = body
-      self.attributes = attributes
-    }
+  public init(
+    loggerName: String,
+    time: Date = .now,
+    severity: WebSeverity,
+    body: String,
+    attributes: [String: WebAttributeValue] = [:]
+  ) {
+    self.loggerName = loggerName
+    self.time = time
+    self.severity = severity
+    self.body = body
+    self.attributes = attributes
   }
 }
 
-extension Web.AttributeValue: ExpressibleByStringLiteral, ExpressibleByBooleanLiteral,
+extension WebAttributeValue: ExpressibleByStringLiteral, ExpressibleByBooleanLiteral,
   ExpressibleByIntegerLiteral, ExpressibleByFloatLiteral
 {
   public init(stringLiteral value: String) { self = .string(value) }
@@ -53,7 +51,7 @@ extension Web.AttributeValue: ExpressibleByStringLiteral, ExpressibleByBooleanLi
   public init(floatLiteral value: Double) { self = .double(value) }
 }
 
-extension Web.LogRecord {
+extension WebLogRecord {
   /// The logger `recordError()` uses. Crashlytics shows records of this logger as issues.
   public static var errorLoggerName: String { "error-logger" }
 
@@ -68,10 +66,10 @@ extension Web.LogRecord {
     type: String,
     message: String,
     stackTrace: String? = nil,
-    attributes: [String: Web.AttributeValue] = [:],
+    attributes: [String: WebAttributeValue] = [:],
     time: Date = .now
   ) -> Self {
-    var allAttributes: [String: Web.AttributeValue] = [
+    var allAttributes: [String: WebAttributeValue] = [
       "exception.type": .string(type),
       "exception.stacktrace": .string(stackTrace ?? "No stack trace available"),
       "exception.message": .string(message),
@@ -89,7 +87,7 @@ extension Web.LogRecord {
   /// An error that is only a message, like `recordError()` with a string.
   public static func error(
     _ message: String,
-    attributes: [String: Web.AttributeValue] = [:],
+    attributes: [String: WebAttributeValue] = [:],
     time: Date = .now
   ) -> Self {
     Self(
@@ -105,7 +103,7 @@ extension Web.LogRecord {
   public static func error(
     _ error: some Error,
     stackTrace: String? = nil,
-    attributes: [String: Web.AttributeValue] = [:],
+    attributes: [String: WebAttributeValue] = [:],
     time: Date = .now
   ) -> Self {
     .error(
@@ -120,7 +118,7 @@ extension Web.LogRecord {
   /// A log message, like `log()`.
   public static func log(
     _ message: String,
-    attributes: [String: Web.AttributeValue] = [:],
+    attributes: [String: WebAttributeValue] = [:],
     time: Date = .now
   ) -> Self {
     Self(

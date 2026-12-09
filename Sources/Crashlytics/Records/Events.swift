@@ -205,7 +205,7 @@ public struct SignalCrash: Sendable, Hashable {
     self.threads = threads
   }
 
-  func file() throws -> Report.File {
+  func file() throws -> AppleReport.File {
     try ClsRecord.file(
       "signal.clsrecord",
       sections: [

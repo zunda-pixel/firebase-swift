@@ -3,32 +3,10 @@ import HTTPClient
 import HTTPTypes
 import Testing
 
-@testable import CrashlyticsWeb
+@testable import Crashlytics
 
-final class MockHTTPClient: HTTPClientProtocol, Hashable, @unchecked Sendable {
-  let status: HTTPResponse.Status
-  let body: String
-  private let lock = NSLock()
-  private var _recorded: (HTTPRequest, Data?)?
-
-  var recorded: (HTTPRequest, Data?)? { lock.withLock { _recorded } }
-
-  init(status: HTTPResponse.Status = .ok, body: String = "{}") {
-    self.status = status
-    self.body = body
-  }
-
-  func execute(for request: HTTPRequest, from body: Data?) async throws -> (Data, HTTPResponse) {
-    lock.withLock { _recorded = (request, body) }
-    return (Data(self.body.utf8), HTTPResponse(status: status))
-  }
-
-  static func == (lhs: MockHTTPClient, rhs: MockHTTPClient) -> Bool { lhs === rhs }
-  func hash(into hasher: inout Hasher) { hasher.combine(ObjectIdentifier(self)) }
-}
-
-func makeClient(
-  _ httpClient: MockHTTPClient = MockHTTPClient(),
+func makeWebClient(
+  _ httpClient: MockHTTPClient = MockHTTPClient(status: .ok, body: Data("{}".utf8)),
   region: String = "global"
 ) -> CrashlyticsWebClient<MockHTTPClient> {
   CrashlyticsWebClient(
@@ -40,20 +18,20 @@ func makeClient(
   )
 }
 
-let session = Session(
+let webSession = WebSession(
   id: "90a59e19-d6fb-4575-8b76-569f6847a2e3",
   appVersion: "1.2.3",
   installationId: "fid",
   customAttributes: ["tenant": "a"]
 )
 
-func json(_ data: Data?) throws -> [String: Any] {
+func webJSON(_ data: Data?) throws -> [String: Any] {
   let data = try #require(data)
   return try #require(JSONSerialization.jsonObject(with: data) as? [String: Any])
 }
 
 /// `[{"key": k, "value": {"stringValue": v}}]` → `[k: ["stringValue": v]]`
-func attributes(_ list: Any?) throws -> [String: [String: Any]] {
+func webAttributes(_ list: Any?) throws -> [String: [String: Any]] {
   let list = try #require(list as? [[String: Any]])
   var attributes: [String: [String: Any]] = [:]
   for item in list {
@@ -62,19 +40,19 @@ func attributes(_ list: Any?) throws -> [String: [String: Any]] {
   return attributes
 }
 
-struct ExportTests {
+struct WebExportTests {
   @Test
   func sendsOTLPJSONWithApiKey() async throws {
-    let mock = MockHTTPClient()
-    let client = makeClient(mock)
-    let record = LogRecord.error(
+    let mock = MockHTTPClient(status: .ok, body: Data("{}".utf8))
+    let client = makeWebClient(mock)
+    let record = WebLogRecord.error(
       type: "TypeError",
       message: "x is undefined",
       stackTrace: "TypeError: x is undefined\n    at f (app.js:1:2)",
       attributes: ["screen": "home"],
       time: Date(timeIntervalSince1970: 1_700_000_000.123)
     )
-    _ = try await client.export([record], session: session, appCheckToken: "APP_CHECK")
+    _ = try await client.export([record], session: webSession, appCheckToken: "APP_CHECK")
 
     let (request, body) = try #require(mock.recorded)
     #expect(request.method == .post)
@@ -83,10 +61,10 @@ struct ExportTests {
     #expect(request.headerFields[HTTPField.Name("X-Goog-Api-Key")!] == "API_KEY")
     #expect(request.headerFields[HTTPField.Name("X-Firebase-AppCheck")!] == "APP_CHECK")
 
-    let resourceLogs = try #require(try json(body)["resourceLogs"] as? [[String: Any]])
+    let resourceLogs = try #require(try webJSON(body)["resourceLogs"] as? [[String: Any]])
     #expect(resourceLogs.count == 1)
     let resource = try #require(resourceLogs[0]["resource"] as? [String: Any])
-    let resourceAttributes = try attributes(resource["attributes"])
+    let resourceAttributes = try webAttributes(resource["attributes"])
     #expect(
       resourceAttributes["service.name"]?["stringValue"] as? String == "firebase_telemetry_service")
     #expect(resourceAttributes["gcp.project_id"]?["stringValue"] as? String == "project-id")
@@ -103,7 +81,7 @@ struct ExportTests {
     #expect(logRecord["severityNumber"] as? Int == 17)
     #expect((logRecord["body"] as? [String: Any])?["stringValue"] as? String == "x is undefined")
 
-    let recordAttributes = try attributes(logRecord["attributes"])
+    let recordAttributes = try webAttributes(logRecord["attributes"])
     #expect(recordAttributes["exception.type"]?["stringValue"] as? String == "TypeError")
     #expect(recordAttributes["exception.message"]?["stringValue"] as? String == "x is undefined")
     #expect(
@@ -122,19 +100,19 @@ struct ExportTests {
 
   @Test
   func omitsAppCheckHeaderWithoutToken() async throws {
-    let mock = MockHTTPClient()
-    _ = try await makeClient(mock).export([.log("hello")], session: session)
+    let mock = MockHTTPClient(status: .ok, body: Data("{}".utf8))
+    _ = try await makeWebClient(mock).export([.log("hello")], session: webSession)
     let (request, _) = try #require(mock.recorded)
     #expect(request.headerFields[HTTPField.Name("X-Firebase-AppCheck")!] == nil)
   }
 
   @Test
   func groupsRecordsByLogger() throws {
-    let data = try makeClient().encodeLogsRequest(
+    let data = try makeWebClient().encodeLogsRequest(
       [.log("a"), .error("b"), .log("c"), .sessionCreated()],
-      session: session
+      session: webSession
     )
-    let resourceLogs = try #require(try json(data)["resourceLogs"] as? [[String: Any]])
+    let resourceLogs = try #require(try webJSON(data)["resourceLogs"] as? [[String: Any]])
     let scopeLogs = try #require(resourceLogs[0]["scopeLogs"] as? [[String: Any]])
     let names = scopeLogs.map { ($0["scope"] as? [String: Any])?["name"] as? String }
     #expect(names == ["custom-logger", "error-logger", "session-logger"])
@@ -147,24 +125,24 @@ struct ExportTests {
 
   @Test
   func regionalEndpoint() async throws {
-    let mock = MockHTTPClient()
-    let client = makeClient(mock, region: "europe-west1")
-    _ = try await client.export([.log("hello")], session: session)
+    let mock = MockHTTPClient(status: .ok, body: Data("{}".utf8))
+    let client = makeWebClient(mock, region: "europe-west1")
+    _ = try await client.export([.log("hello")], session: webSession)
     let (request, body) = try #require(mock.recorded)
     #expect(
       request.url == URL(string: "https://clienttelemetry.europe-west1.rep.googleapis.com/v1/logs"))
-    let resourceLogs = try #require(try json(body)["resourceLogs"] as? [[String: Any]])
+    let resourceLogs = try #require(try webJSON(body)["resourceLogs"] as? [[String: Any]])
     let resource = try #require(resourceLogs[0]["resource"] as? [String: Any])
     #expect(
-      try attributes(resource["attributes"])["cloud.region"]?["stringValue"] as? String
+      try webAttributes(resource["attributes"])["cloud.region"]?["stringValue"] as? String
         == "europe-west1")
   }
 
   @Test
   func throwsOnFailure() async throws {
-    let mock = MockHTTPClient(status: .tooManyRequests, body: "")
+    let mock = MockHTTPClient(status: .tooManyRequests, body: Data())
     await #expect {
-      _ = try await makeClient(mock).export([.log("hello")], session: session)
+      _ = try await makeWebClient(mock).export([.log("hello")], session: webSession)
     } throws: { error in
       (error as? RequestError)?.isRetryable == true
     }
@@ -172,29 +150,29 @@ struct ExportTests {
 
   @Test
   func decodesPartialSuccess() throws {
-    let response = try Client<MockHTTPClient>.decodeExportResponse(
+    let response = try WebClient<MockHTTPClient>.decodeExportResponse(
       Data(#"{"partialSuccess":{"rejectedLogRecords":"2","errorMessage":"bad"}}"#.utf8))
-    #expect(response == ExportResponse(rejectedLogRecords: 2, errorMessage: "bad"))
+    #expect(response == WebExportResponse(rejectedLogRecords: 2, errorMessage: "bad"))
     #expect(
-      try Client<MockHTTPClient>.decodeExportResponse(Data("{}".utf8))
-        == ExportResponse(rejectedLogRecords: 0))
+      try WebClient<MockHTTPClient>.decodeExportResponse(Data("{}".utf8))
+        == WebExportResponse(rejectedLogRecords: 0))
     #expect(
-      try Client<MockHTTPClient>.decodeExportResponse(Data())
-        == ExportResponse(rejectedLogRecords: 0))
+      try WebClient<MockHTTPClient>.decodeExportResponse(Data())
+        == WebExportResponse(rejectedLogRecords: 0))
   }
 }
 
-struct LogRecordTests {
+struct WebLogRecordTests {
   @Test
   func errorWithoutStackTrace() {
-    let record = LogRecord.error(type: "Error", message: "m")
+    let record = WebLogRecord.error(type: "Error", message: "m")
     #expect(record.attributes["exception.stacktrace"] == "No stack trace available")
     #expect(record.loggerName == "error-logger")
   }
 
   @Test
   func stringError() {
-    let record = LogRecord.error("failed")
+    let record = WebLogRecord.error("failed")
     #expect(record.body == "failed")
     #expect(record.severity == .error)
     #expect(record.attributes.isEmpty)
@@ -206,7 +184,7 @@ struct LogRecordTests {
 
   @Test
   func swiftError() {
-    let record = LogRecord.error(SampleError())
+    let record = WebLogRecord.error(SampleError())
     #expect(record.attributes["exception.type"] == "SampleError")
     #expect(record.attributes["exception.message"] == "sample failed")
     #expect(record.body == "sample failed")
@@ -214,25 +192,25 @@ struct LogRecordTests {
 
   @Test
   func log() {
-    let record = LogRecord.log("hello", attributes: ["n": 1])
+    let record = WebLogRecord.log("hello", attributes: ["n": 1])
     #expect(record.loggerName == "custom-logger")
     #expect(record.severity == .info)
     #expect(record.attributes == ["n": 1])
   }
 }
 
-struct SessionTests {
+struct WebSessionTests {
   @Test
   func recordAttributesWinOverSessionAttributes() {
-    let record = LogRecord.log("x", attributes: ["session.id": "own", "tenant": "b"])
-    let attributes = session.attributes(for: record)
+    let record = WebLogRecord.log("x", attributes: ["session.id": "own", "tenant": "b"])
+    let attributes = webSession.attributes(for: record)
     #expect(attributes["session.id"] == "own")
     #expect(attributes["tenant"] == "b")
   }
 
   @Test
   func samplingAttributes() {
-    var session = session
+    var session = webSession
     session.samplingRate = 0.25
     session.isSamplingForced = true
     session.installationId = nil
@@ -244,7 +222,7 @@ struct SessionTests {
 
   @Test
   func defaultIdIsLowercaseUUID() {
-    let id = Session().id
+    let id = WebSession().id
     #expect(UUID(uuidString: id) != nil)
     #expect(id == id.lowercased())
   }
@@ -252,15 +230,15 @@ struct SessionTests {
   /// Buckets from the official SDK's tests.
   @Test(arguments: [("test-session-3", 1184), ("test-session-1", 6018), ("sëssion-ü", 8828)])
   func bucket(sessionId: String, bucket: Int) {
-    #expect(Int(MurmurHash3.hash(sessionId) % Session.samplingBuckets) == bucket)
-    let session = Session(id: sessionId)
+    #expect(Int(MurmurHash3.hash(sessionId) % WebSession.samplingBuckets) == bucket)
+    let session = WebSession(id: sessionId)
     #expect(session.isSampled(at: Double(bucket + 1) / 10_000))
     #expect(!session.isSampled(at: Double(bucket) / 10_000))
   }
 
   @Test
   func sampledAtFullRateOnly() {
-    let session = Session(id: "test-session-1")
+    let session = WebSession(id: "test-session-1")
     #expect(session.isSampled(at: 1))
     #expect(!session.isSampled(at: 0))
   }
@@ -294,13 +272,15 @@ struct MurmurHash3Tests {
   }
 }
 
-struct ClientConfigTests {
+struct WebClientConfigTests {
   @Test
   func fetchesClientConfig() async throws {
     let mock = MockHTTPClient(
-      body: #"{"enablementState":"TELEMETRY_ENABLEMENT_STATE_ENABLED","samplingRate":0.5}"#)
-    let config = try await makeClient(mock).fetchClientConfig()
-    #expect(config == ClientConfig(isEnabled: true, samplingRate: 0.5))
+      status: .ok,
+      body: Data(
+        #"{"enablementState":"TELEMETRY_ENABLEMENT_STATE_ENABLED","samplingRate":0.5}"#.utf8))
+    let config = try await makeWebClient(mock).fetchClientConfig()
+    #expect(config == WebClientConfig(isEnabled: true, samplingRate: 0.5))
     let (request, _) = try #require(mock.recorded)
     #expect(request.method == .get)
     #expect(
@@ -314,26 +294,26 @@ struct ClientConfigTests {
   @Test
   func regionalUrl() {
     #expect(
-      makeClient(region: "europe-west1").clientConfigUrl.absoluteString
+      makeWebClient(region: "europe-west1").clientConfigUrl.absoluteString
         == "https://firebasetelemetry.europe-west1.rep.googleapis.com/v1alpha/projects/project-id/locations/europe-west1/apps/1:1:web:1/clientConfig"
     )
   }
 
   @Test
   func disabled() throws {
-    let config = try Client<MockHTTPClient>.decodeClientConfig(
+    let config = try WebClient<MockHTTPClient>.decodeClientConfig(
       Data(#"{"enablementState":"TELEMETRY_ENABLEMENT_STATE_DISABLED","samplingRate":1}"#.utf8))
-    #expect(config == ClientConfig(isEnabled: false, samplingRate: 0))
+    #expect(config == WebClientConfig(isEnabled: false, samplingRate: 0))
   }
 
   @Test(arguments: [#"{}"#, #"{"samplingRate":2}"#, #"{"samplingRate":"x"}"#])
   func invalidRateCollectsEverything(body: String) throws {
-    #expect(try Client<MockHTTPClient>.decodeClientConfig(Data(body.utf8)) == ClientConfig())
+    #expect(try WebClient<MockHTTPClient>.decodeClientConfig(Data(body.utf8)) == WebClientConfig())
   }
 
   @Test
   func rateAsString() throws {
-    let config = try Client<MockHTTPClient>.decodeClientConfig(
+    let config = try WebClient<MockHTTPClient>.decodeClientConfig(
       Data(#"{"samplingRate":"0.1"}"#.utf8))
     #expect(config.samplingRate == 0.1)
   }

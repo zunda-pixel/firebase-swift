@@ -1,9 +1,8 @@
 import Foundation
 import HTTPTypes
 
-extension Web {
 /// The app's telemetry configuration (`GetClientConfig`), used for session sampling.
-public struct ClientConfig: Sendable, Hashable {
+public struct WebClientConfig: Sendable, Hashable {
   /// Whether telemetry collection is enabled for the app. A disabled app should export nothing.
   public var isEnabled: Bool
   /// Session sampling rate in `0...1`. `0` pauses collection.
@@ -14,15 +13,14 @@ public struct ClientConfig: Sendable, Hashable {
     self.samplingRate = samplingRate
   }
 }
-}
 
 extension WebClient {
   /// Fetches the app's telemetry configuration.
   ///
-  /// The official SDK collects everything (``Web/ClientConfig/init(isEnabled:samplingRate:)``'s
+  /// The official SDK collects everything (``WebClientConfig/init(isEnabled:samplingRate:)``'s
   /// defaults) until this succeeds. Decide whether to export a session with
-  /// ``Web/Session/isSampled(at:)`` and set ``Web/Session/samplingRate`` to the rate used.
-  public func fetchClientConfig() async throws -> Web.ClientConfig {
+  /// ``WebSession/isSampled(at:)`` and set ``WebSession/samplingRate`` to the rate used.
+  public func fetchClientConfig() async throws -> WebClientConfig {
     let request = HTTPRequest(
       method: .get,
       url: clientConfigUrl,
@@ -35,16 +33,16 @@ extension WebClient {
     return try Self.decodeClientConfig(data)
   }
 
-  static func decodeClientConfig(_ data: Data) throws -> Web.ClientConfig {
+  static func decodeClientConfig(_ data: Data) throws -> WebClientConfig {
     let response = try JSONDecoder().decode(RawClientConfig.self, from: data)
     if response.enablementState == "TELEMETRY_ENABLEMENT_STATE_DISABLED" {
-      return Web.ClientConfig(isEnabled: false, samplingRate: 0)
+      return WebClientConfig(isEnabled: false, samplingRate: 0)
     }
     let rate = response.samplingRate?.value
     guard let rate, rate.isFinite, (0...1).contains(rate) else {
-      return Web.ClientConfig()
+      return WebClientConfig()
     }
-    return Web.ClientConfig(isEnabled: true, samplingRate: rate)
+    return WebClientConfig(isEnabled: true, samplingRate: rate)
   }
 }
 

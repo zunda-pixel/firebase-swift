@@ -26,7 +26,7 @@ let metadata = Metadata(
   )
 )
 
-func lines(_ file: Report.File) throws -> [[String: Any]] {
+func lines(_ file: AppleReport.File) throws -> [[String: Any]] {
   try String(decoding: file.contents, as: UTF8.self)
     .split(separator: "\n")
     .map { try #require(JSONSerialization.jsonObject(with: Data($0.utf8)) as? [String: Any]) }
@@ -167,7 +167,7 @@ struct ClsRecordTests {
 }
 
 struct ProtobufTests {
-  let client = CrashlyticsClient(
+  let client = CrashlyticsAppleClient(
     apiKey: "KEY",
     googleAppId: "1:1:ios:1",
     httpClient: MockHTTPClient(status: .ok, body: Data())
@@ -220,9 +220,9 @@ struct ProtobufTests {
       ReportContent(metadata: metadata, event: .error(NonFatalError(domain: "D", code: 1))),
       installationUUID: "UUID"
     )
-    let data = try CrashlyticsClient<MockHTTPClient>.encodeBatchedLogRequest(
+    let data = try CrashlyticsAppleClient<MockHTTPClient>.encodeBatchedLogRequest(
       report: report,
-      clientInfo: ClientInfo(
+      clientInfo: AppleClientInfo(
         osMajorVersion: "18", osFullVersion: "18.3", applicationBuild: "7", country: "JP",
         model: "iPhone17,3", languageCode: "ja", applicationBundleId: "com.example.App"),
       eventTime: Date(timeIntervalSince1970: 2),
@@ -277,22 +277,22 @@ struct ProtobufTests {
 struct ApiKeyTests {
   @Test
   func defaultApiKeyIsAGoogleApiKey() {
-    let key = CrashlyticsClient<MockHTTPClient>.defaultApiKey
+    let key = CrashlyticsAppleClient<MockHTTPClient>.defaultApiKey
     #expect(key.count == 39)
     #expect(key.hasPrefix("AIza"))
   }
 
   @Test
   func clientUsesDefaultApiKey() {
-    let client = CrashlyticsClient(
+    let client = CrashlyticsAppleClient(
       googleAppId: "1:1:ios:1", httpClient: MockHTTPClient(status: .ok, body: Data()))
-    #expect(client.apiKey == CrashlyticsClient<MockHTTPClient>.defaultApiKey)
+    #expect(client.apiKey == CrashlyticsAppleClient<MockHTTPClient>.defaultApiKey)
   }
 }
 
 struct UploadTests {
-  func report() throws -> Report {
-    try CrashlyticsClient(
+  func report() throws -> AppleReport {
+    try CrashlyticsAppleClient(
       apiKey: "KEY", googleAppId: "1:1:ios:1", httpClient: MockHTTPClient(status: .ok, body: Data())
     )
     .makeReport(
@@ -301,7 +301,7 @@ struct UploadTests {
     )
   }
 
-  let clientInfo = ClientInfo(
+  let clientInfo = AppleClientInfo(
     osMajorVersion: "18", osFullVersion: "18.3", applicationBuild: "7", model: "iPhone17,3",
     languageCode: "ja", applicationBundleId: "com.example.App")
 
@@ -309,7 +309,7 @@ struct UploadTests {
   func uploadSendsProtobufWithApiKey() async throws {
     // LogResponse.next_request_wait_millis = 30000
     let mock = MockHTTPClient(status: .ok, body: Data([0x08, 0xb0, 0xea, 0x01]))
-    let client = CrashlyticsClient(apiKey: "KEY", googleAppId: "1:1:ios:1", httpClient: mock)
+    let client = CrashlyticsAppleClient(apiKey: "KEY", googleAppId: "1:1:ios:1", httpClient: mock)
 
     let response = try await client.upload(try report(), clientInfo: clientInfo)
 
@@ -327,7 +327,7 @@ struct UploadTests {
   @Test
   func uploadThrowsOnErrorStatus() async throws {
     let mock = MockHTTPClient(status: .forbidden, body: Data("denied".utf8))
-    let client = CrashlyticsClient(apiKey: "KEY", googleAppId: "1:1:ios:1", httpClient: mock)
+    let client = CrashlyticsAppleClient(apiKey: "KEY", googleAppId: "1:1:ios:1", httpClient: mock)
 
     await #expect(throws: RequestError(status: .forbidden, body: Data("denied".utf8))) {
       try await client.upload(try report(), clientInfo: clientInfo)
@@ -372,16 +372,16 @@ struct PlatformTests {
   func clientInfoMessageFollowsReportPlatform(platform: Platform, expectedTag: Int) throws {
     var macMetadata = metadata
     macMetadata.platform = platform
-    let report = try CrashlyticsClient(
+    let report = try CrashlyticsAppleClient(
       googleAppId: "1:1:ios:1", httpClient: MockHTTPClient(status: .ok, body: Data())
     )
     .makeReport(
       ReportContent(metadata: macMetadata, event: .error(NonFatalError(domain: "D", code: 1))),
       installationUUID: "UUID"
     )
-    let data = try CrashlyticsClient<MockHTTPClient>.encodeBatchedLogRequest(
+    let data = try CrashlyticsAppleClient<MockHTTPClient>.encodeBatchedLogRequest(
       report: report,
-      clientInfo: ClientInfo(
+      clientInfo: AppleClientInfo(
         osMajorVersion: "15", osFullVersion: "15.1", applicationBuild: "7", model: "Mac15,3",
         languageCode: "ja", applicationBundleId: "com.example.App"),
       eventTime: .now,

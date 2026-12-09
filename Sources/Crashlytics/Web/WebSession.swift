@@ -4,8 +4,7 @@ import Foundation
 ///
 /// The backend drops records without a session ID, so keep one per app session (the official SDK
 /// keeps it for the browser tab's lifetime).
-extension Web {
-public struct Session: Sendable, Hashable {
+public struct WebSession: Sendable, Hashable {
   /// `session.id`. A lowercase UUID in the official SDK.
   public var id: String
   /// `app.build_id`, the version of the deployed code. Defaults to `"unset"` like the official SDK.
@@ -19,7 +18,7 @@ public struct Session: Sendable, Hashable {
   /// official SDK's telemetry debug override.
   public var isSamplingForced: Bool
   /// Attributes added to every record, like `customAttributes` in the official SDK's options.
-  public var customAttributes: [String: Web.AttributeValue]
+  public var customAttributes: [String: WebAttributeValue]
 
   public init(
     id: String = UUID().uuidString.lowercased(),
@@ -27,7 +26,7 @@ public struct Session: Sendable, Hashable {
     installationId: String? = nil,
     samplingRate: Double = 1,
     isSamplingForced: Bool = false,
-    customAttributes: [String: Web.AttributeValue] = [:]
+    customAttributes: [String: WebAttributeValue] = [:]
   ) {
     self.id = id
     self.appVersion = appVersion
@@ -48,7 +47,7 @@ public struct Session: Sendable, Hashable {
   /// Adds the session attributes to a record's attributes, in the official SDK's precedence:
   /// the record's own attributes win over custom attributes, app version and session ID, while
   /// the sampling attributes and the installation ID overwrite.
-  func attributes(for record: Web.LogRecord) -> [String: Web.AttributeValue] {
+  func attributes(for record: WebLogRecord) -> [String: WebAttributeValue] {
     var attributes = record.attributes
     var dynamic = customAttributes
     dynamic["app.build_id"] = .string(appVersion)
@@ -65,10 +64,9 @@ public struct Session: Sendable, Hashable {
   }
 
   /// JavaScript numbers are serialized as `intValue` when they are integers.
-  private static func number(_ value: Double) -> Web.AttributeValue {
+  private static func number(_ value: Double) -> WebAttributeValue {
     value.rounded() == value ? .int(Int(value)) : .double(value)
   }
-}
 }
 
 /// MurmurHash3 (x86, 32-bit) over the UTF-8 bytes, seed 0.
