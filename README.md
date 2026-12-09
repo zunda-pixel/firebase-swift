@@ -241,6 +241,39 @@ try await client.upload(
 )
 ```
 
+#### Web
+
+Web apps send errors and logs the way `@firebase/crashlytics` (Firebase Web Telemetry) does: OpenTelemetry log records, exported as OTLP/JSON to the Firebase Telemetry API instead of the report upload endpoint above. Use the config of a web app in your Firebase project. Crashlytics for web needs the Blaze plan.
+
+```swift
+let client = CrashlyticsWebClient(
+  apiKey: apiKey,
+  projectId: projectId,
+  appId: appId,  // e.g. "1:1234:web:abcd"
+  httpClient: .urlSession(.shared)
+)
+
+// Keep one session per app session. The backend drops records without one.
+let session = WebSession(
+  appVersion: "1.0",
+  // From Installations.
+  installationId: installation.fid
+)
+
+_ = try await client.export(
+  [
+    .log("Opened settings"),
+    .error(
+      type: "TypeError",
+      message: "x is undefined",
+      stackTrace: "TypeError: x is undefined\n    at load (https://example.com/app.js:10:5)",
+      attributes: ["screen": "settings"]
+    ),
+  ],
+  session: session
+)
+```
+
 ### [Analytics](https://firebase.google.com/docs/analytics)
 
 > [!IMPORTANT]
