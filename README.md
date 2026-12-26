@@ -298,8 +298,13 @@ let analytics = Analytics(
     googleAppId: googleAppId,
     appInstanceId: appInstanceId
   ),
-  session: session
+  session: session,
+  // Higher than every index sent before, across launches.
+  nextBundleIndex: { store.nextBundleIndex() }
 )
+
+// Once per app instance, before other events.
+try await analytics.firstOpen()
 
 try await analytics.login(method: "Google")
 try await analytics.log(eventName: "custom_event", parameters: ["id": "item-id"])

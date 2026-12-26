@@ -20,6 +20,7 @@ extension Event.Name {
   public static let beginCheckout: Self = "begin_checkout"
   public static let campaignDetails: Self = "campaign_details"
   public static let earnVirtualCurrency: Self = "earn_virtual_currency"
+  public static let firstOpen: Self = "_f"
   public static let generateLead: Self = "generate_lead"
   public static let joinGroup: Self = "join_group"
   public static let levelEnd: Self = "level_end"

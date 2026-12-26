@@ -101,6 +101,16 @@ extension Parameter.Value: ExpressibleByBooleanLiteral {
 extension Parameter.Key {
   /// The name of the event (String). app, web or auto
   public static let platform: Self = "_o"
+  /// Marks a debug event, shown in DebugView (Int).
+  static let debug: Self = "_dbg"
+  /// Marks an event to be processed in real time (Int).
+  static let realtime: Self = "_r"
+  /// Marks a key event (Int).
+  static let conversion: Self = "_c"
+  /// `firebase_screen`: the screen name on a `screen_view` event (String).
+  static let firebaseScreen: Self = "_sn"
+  /// `firebase_screen_class`: the screen class on a `screen_view` event (String).
+  static let firebaseScreenClass: Self = "_sc"
   /// Game achievement ID.
   public static let achievementId: Self = "achievement_id"
   /// The ad format (e.g. Banner, Interstitial, Rewarded, Native, Rewarded Interstitial, Instream).

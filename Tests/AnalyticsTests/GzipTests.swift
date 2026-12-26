@@ -63,7 +63,8 @@ struct GzipTests {
         lifetimeEngagement: 0,
         sessionEngagement: 0,
         userId: nil
-      )
+      ),
+      nextBundleIndex: { 1 }
     )
     let body = Data("payload".utf8)
 
@@ -104,7 +105,8 @@ struct LogEventTests {
         sessionNumber: 1,
         lifetimeEngagement: 0,
         sessionEngagement: 0
-      )
+      ),
+      nextBundleIndex: { 1 }
     )
 
     try await analytics.login(method: "Google")
