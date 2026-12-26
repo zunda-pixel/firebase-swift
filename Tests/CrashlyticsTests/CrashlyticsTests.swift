@@ -93,6 +93,26 @@ struct ClsRecordTests {
     #expect(frame["pc"] as? Int == 0)
   }
 
+  /// The backend drops reports without `binary_images.clsrecord`.
+  @Test
+  func executableIsListedWhenImagesAreMissing() throws {
+    let event = ReportContent.Event.error(NonFatalError(domain: "D", code: 1))
+    let other = BinaryImage(path: "/other", uuid: UUID().uuidString, base: 1, size: 1)
+    let cases: [([BinaryImage], [String])] = [
+      ([], [metadata.executable.path]),
+      ([other], [metadata.executable.path, other.path]),
+      ([other, metadata.executable], [other.path, metadata.executable.path]),
+    ]
+    for (images, expected) in cases {
+      let content = ReportContent(metadata: metadata, event: event, binaryImages: images)
+      let file = try #require(
+        try content.files(sdkVersion: "12.0.0", installId: "UUID")
+          .first { $0.filename == "binary_images.clsrecord" })
+      let paths = try lines(file).map { ($0["load"] as? [String: Any])?["path"] as? String }
+      #expect(paths == expected)
+    }
+  }
+
   @Test
   func filesAreSortedAndIncludeContext() throws {
     let content = ReportContent(
@@ -211,7 +231,7 @@ struct ProtobufTests {
     #expect(strings[7] == "1.2")
     #expect(strings[16] == "FID")
     #expect(strings[19] == "TOKEN")
-    #expect(fileNames == ["errors_a.clsrecord", "metadata.clsrecord"])
+    #expect(fileNames == ["binary_images.clsrecord", "errors_a.clsrecord", "metadata.clsrecord"])
   }
 
   @Test
