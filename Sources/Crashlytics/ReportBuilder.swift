@@ -10,6 +10,7 @@ public struct ReportContent: Sendable, Hashable {
 
   public var metadata: Metadata
   public var event: Event
+  /// Images other than the executable. The executable is added when it's missing.
   public var binaryImages: [BinaryImage]
   public var logs: [LogMessage]
   /// Custom keys, like the SDK's `setCustomValue(_:forKey:)`.
@@ -33,14 +34,19 @@ public struct ReportContent: Sendable, Hashable {
     self.userId = userId
   }
 
+  /// The backend drops reports without `binary_images.clsrecord`, so the executable is always listed.
+  private var loadedImages: [BinaryImage] {
+    let executable = metadata.executable
+    let isListed = binaryImages.contains { $0.normalizedUUID == executable.normalizedUUID }
+    return isListed ? binaryImages : [executable] + binaryImages
+  }
+
   /// The `.clsrecord` files for this report, sorted by name like the official SDK.
   ///
   /// - Parameter installId: Crashlytics install ID, written to `metadata.clsrecord`.
   public func files(sdkVersion: String, installId: String) throws -> [AppleReport.File] {
     var files = [try metadata.file(sdkVersion: sdkVersion, installId: installId)]
-    if !binaryImages.isEmpty {
-      files.append(try BinaryImage.file(binaryImages))
-    }
+    files.append(try BinaryImage.file(loadedImages))
     switch event {
     case .customException(let exception):
       files.append(
