@@ -30,8 +30,27 @@ let analytics = Analytics(
     lifetimeEngagement: 0,
     sessionEngagement: 0,
     userId: nil
-  )
+  ),
+  // Higher than every index sent before, across launches. Store it with the app instance ID.
+  nextBundleIndex: { store.nextBundleIndex() }
 )
+
+// Once per app instance, before other events.
+try await analytics.firstOpen()
+```
+
+> [!IMPORTANT]
+> The backend answers 204 even for events it drops. It drops a bundle when its index was already
+> used, and holds back all events of an app instance until it receives `firstOpen()`.
+
+## DebugView
+
+Set `isDebugModeEnabled` to see events in
+[DebugView](https://firebase.google.com/docs/analytics/debugview). Debug events are left out of the
+reports.
+
+```swift
+analytics.isDebugModeEnabled = true
 ```
 
 ## Custom Event

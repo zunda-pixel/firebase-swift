@@ -1,6 +1,20 @@
 import Foundation
 
 extension Analytics {
+  /// First Open event.
+  ///
+  /// Log this once per app instance, when the app is opened for the first time.
+  /// The backend holds back every other event of an app instance until it receives this one.
+  public func firstOpen() async throws {
+    try await log(
+      eventName: .firstOpen,
+      parameters: [
+        .platform: "auto",
+        .conversion: .uint(1),
+      ]
+    )
+  }
+
   /// App Open event.
   ///
   /// By logging this event when an App becomes active, developers can understand how often users leave and return during the course of a Session.
@@ -33,8 +47,8 @@ extension Analytics {
     try await log(
       eventName: .screenView,
       parameters: [
-        .screenName: name.map { .string($0) },
-        .screenClass: className.map { .string($0) },
+        .firebaseScreen: name.map { .string($0) },
+        .firebaseScreenClass: className.map { .string($0) },
       ]
     )
   }
